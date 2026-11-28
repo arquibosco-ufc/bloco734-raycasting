@@ -1978,6 +1978,75 @@ class RenderizadorCT:
             "descricao": prim.descricao,
         }
 
+
+
+    def renderizar(
+        self,
+        eye,
+        at,
+        fov_deg=60.0,
+        tipo_projecao="perspectiva",
+        ortho_scale=24.0,
+        oblique_angle_deg=45.0,
+        oblique_scale=0.45,
+        ativar_sol=True,
+        ativar_spots=True,
+        modo_noite=False,
+        ativar_sombras=True,
+        max_profundidade=1,
+        mostrar_iot=True,
+        mostrar_cams=True,
+        ssaa=False,
+    ):
+        """Adaptador para chamada feita a partir do app.py."""
+        proj_map = {
+            "perspectiva": "perspectiva",
+            "ortográfica": "ortografica",
+            "ortografica": "ortografica",
+            "oblíqua": "obliqua",
+            "obliqua": "obliqua",
+        }
+        proj_norm = proj_map.get(str(tipo_projecao).lower(), "perspectiva")
+
+        if proj_norm == "perspectiva":
+            d_focal = 1.0 / max(math.tan(math.radians(float(fov_deg)) * 0.5), 1e-4)
+            win = (-1.10, 1.10, -1.10, 1.10)
+        else:
+            d_focal = 1.0
+            s = float(ortho_scale)
+            win = (-s, s, -s, s)
+
+        cfg = {
+            "titulo": f"Bloco 734 — {tipo_projecao}",
+            "eye": list(eye),
+            "at": list(at),
+            "up": [0.0, 1.0, 0.0],
+            "d": d_focal,
+            "win": win,
+            "proj": proj_norm,
+            "oblique_angle_deg": float(oblique_angle_deg),
+            "oblique_scale": float(oblique_scale),
+            "max_profundidade": int(max_profundidade),
+            "mostrar_iot": bool(mostrar_iot),
+            "mostrar_cams": bool(mostrar_cams),
+        }
+
+        return self.renderizar_config(
+            cfg=cfg,
+            modo_noite=modo_noite,
+            ativar_caustics=ativar_spots,
+            ativar_reflexos=int(max_profundidade) > 0,
+            ativar_sombras=ativar_sombras,
+            ativar_sol=ativar_sol,
+            ativar_spots=ativar_spots,
+            ssaa=ssaa,
+        )
+
+    def pick_pixel(self, px, py):
+        """Adaptador para st.session_state.renderer.pick_pixel(px, py)."""
+        return self.consultar_pick_buffer(px, py)
+
+    
     def obter_status_quests(
         self,
         cfg_atual,
