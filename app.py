@@ -1585,14 +1585,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     [pE, pD, torso, cab, bE, bD].forEach(part => { part.castShadow = true; grp.add(part); });
     scene.add(grp);
     return { grp, bE, bD, pE, pD, torso, cab };
-  }
-  const player = criarAvatarRoblox(
-    24.0, 0.2, 15.2, 180,
-    selectedAvatar.torso,
-    selectedAvatar.cab,
-    selectedAvatar.calca,
-    selectedAvatar.esc
-  );
+  }  
 
   // Sistema de Notificações Limpo (Sem Spam — máximo 2 banners e cooldown por canal)
   const alertStack = document.getElementById('alert-stack');
