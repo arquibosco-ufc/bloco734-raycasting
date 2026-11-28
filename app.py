@@ -841,9 +841,8 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     { id: "doutorado", nome: "Pós-Graduação: Doutorado", tag: "Doutor / UFC", torso: 0x4338ca, cab: 0xfed7aa, calca: 0x090d16, esc: 1.03, prop: "livro" }
   ];
 
-  let selectedAvatar = AVATAR_PROFILES[12]; // Computação por padrão
+  let selectedAvatar = AVATAR_PROFILES[12]; 
   let avatarPropMesh = null;
-
   let avatarLabelSprite = null;
 
   function atualizarPlacaAvatar(nomeAvatar) {
