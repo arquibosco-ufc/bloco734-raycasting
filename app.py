@@ -1455,41 +1455,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   addBox(0.22, 3.8, 15.0, matAlvenaria, 65.8, 2.0, 36.0);
   addBox(6.8, 3.8, 0.22, matAlvenaria, 62.5, 2.0, 28.5);
   // Parede sul dividida para criar a porta backdoor nos fundos
-  addBox(4.4, 3.8, 0.22, matAlvenaria, 63.6, 2.0, 43.5);
-
-  // Porta Backdoor nos Fundos (área vigiada pelo cachorro: X = 59.8, Z = 51.8)
-  const backdoorPos = new THREE.Vector3(59.8, 0.2, 51.8);
-  const backdoorMesh = addBox(0.24, 2.3, 1.35, new THREE.MeshStandardMaterial({
-    color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.55, roughness: 0.4
-  }), backdoorPos.x, 1.35, backdoorPos.z);
-
-  const placaBackdoor = criarPlacaFlutuante("🚪 BACKDOOR LAB ASFALTO [E]", "#7f1d1d", "#fca5a5", 3.5, 0.62);
-  placaBackdoor.position.set(backdoorPos.x, 2.85, backdoorPos.z);
-  scene.add(placaBackdoor);
-
-  const backdoorAction = {
-    id: "backdoor_lab_asfalto",
-    titulo: "Backdoor Secreta — Laboratório de Asfalto",
-    x: backdoorPos.x,
-    z: backdoorPos.z,
-    acaoFn: () => {
-      SoundEngine.playSwitch();
-      pState.pos.set(61.5, 0.2, 41.5);
-      pState.quests.labAsfaltoVisitado = true;
-      mostrarAlerta("🚪 Você entrou pela BACKDOOR no Laboratório de Asfalto do CT! Pressione [E] nas bancadas.", "alert-success", 3200, "lab");
-      atualizarHUD();
-    }
-  };
-  backdoorMesh.userData.totem = backdoorAction;
-  clickableTotems.push(backdoorMesh);
-  registrarAR(
-    "Backdoor do Laboratório de Asfalto (Fundos)",
-    "ATALHO SECRETO • ÁREA DO CÃO DE GUARDA",
-    "Porta lateral/fundos na área vigiada pelo cachorro. Pressione [E] perto dela para entrar direto no Laboratório de Asfalto!",
-    "Porta Emissiva • Teleporte Interno para o Lab [E]",
-    [backdoorPos.x, 1.3, backdoorPos.z], [1.2, 2.4, 1.6],
-    { totem: backdoorAction }
-  );
+  addBox(4.4, 3.8, 0.22, matAlvenaria, 63.6, 2.0, 43.5);  
 
   // Postes de Iluminação Escaláveis ([R])
   const postesData = [
