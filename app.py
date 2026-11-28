@@ -578,24 +578,24 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
       </div>
             <!-- Painel de Ranking Arcade -->
             <div style="background:#1e293b; border:1px solid #334155; border-radius:10px; padding:10px; margin:14px 0; width:min(520px, 92vw); text-align:left;">
-              <div style="font-size:12px; font-weight:700; color:#facc15; margin-bottom:6px;">
-                🏆 Placar Arcade Online — Registrar & Ver Jogadores
-              </div>
-              <div style="display:flex; gap:8px; margin-bottom:8px;">
-                <input
-                  id="arcade-nickname-input"           <!-- ⚠️ SEM -go -->
-                  class="arcade-input"
-                  style="margin-bottom:0; flex:1;"
-                  maxlength="16"
-                  placeholder="Digite seu nome ou apelido arcade..."
-                />
-                <button type="button" class="hud-btn" id="btn-save-ranking" style="background:#2563eb; border-color:#93c5fd;">  <!-- ⚠️ SEM -go -->
-                  💾 Salvar no Placar
-                </button>
-              </div>
-              <div id="ranking-status-msg" style="font-size:11px; color:#93c5fd; margin-bottom:6px; min-height:14px;"></div>  <!-- ⚠️ SEM -go -->
-              <div id="ranking-list-summary" style="max-height:160px; overflow-y:auto;"></div>  <!-- ⚠️ ranking-list-summary, não -go -->
-            </div>
+  <div style="font-size:12px; font-weight:700; color:#facc15; margin-bottom:6px;">
+    🏆 Placar Arcade Online — Registrar & Ver Jogadores
+  </div>
+  <div style="display:flex; gap:8px; margin-bottom:8px;">
+    <input
+      id="arcade-nickname-input"
+      class="arcade-input"
+      style="margin-bottom:0; flex:1;"
+      maxlength="16"
+      placeholder="Digite seu nome ou apelido arcade..."
+    />
+    <button type="button" class="hud-btn" id="btn-save-ranking" style="background:#2563eb; border-color:#93c5fd;">
+      💾 Salvar no Placar
+    </button>
+  </div>
+  <div id="ranking-status-msg" style="font-size:11px; color:#93c5fd; margin-bottom:6px; min-height:14px;"></div>
+  <div id="ranking-list-summary" style="max-height:160px; overflow-y:auto;"></div>
+</div>
 
                 
        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
@@ -1598,6 +1598,14 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     scene.add(grp);
     return { grp, bE, bD, pE, pD, torso, cab };
   }  
+  // 👇▶ COLE ESTAS LINHAS AQUI ◀
+  const player = criarAvatarRoblox(
+    24.0, 0.2, 15.2, 180,
+    selectedAvatar.torso,
+    selectedAvatar.cab,
+    selectedAvatar.calca,
+    selectedAvatar.esc
+  );
 
   // Sistema de Notificações Limpo (Sem Spam — máximo 2 banners e cooldown por canal)
   const alertStack = document.getElementById('alert-stack');
