@@ -166,6 +166,11 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     background: #0b1120; border-radius: 12px; overflow: hidden;
     border: 1px solid #1e293b;
   }
+  #game-wrapper.pseudo-fullscreen {
+    position: fixed !important; inset: 0 !important;
+    width: 100vw !important; height: 100dvh !important; max-height: none !important;
+    border-radius: 0 !important; z-index: 9999 !important;
+  }
   @media (max-width: 900px), (pointer: coarse), (any-pointer: coarse) {
     #game-wrapper { height: clamp(430px, 76dvh, 560px); }
     #xbox-sticks { display: block !important; }
@@ -458,7 +463,6 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   }
   #gameover-modal h2 { font-size: 30px; color: #fca5a5; margin-bottom: 8px; }
   #gameover-reason { font-size: 15px; color: #fecaca; margin-bottom: 20px; max-width: 520px; }
-  
 
   /* MODAL RETRÁTIL DE INVENTÁRIO & QUESTS (PAUSA O JOGO) */
   #pause-modal {
@@ -576,34 +580,32 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
       <div id="sum-email-box" style="font-size:12px; color:#93c5fd; background:#1e293b; border:1px solid #334155; border-radius:8px; padding:10px; margin-bottom:12px;">
         📧 E-mail: <b id="sum-email-val">Não informado</b>
       </div>
-            <!-- Painel de Ranking Arcade -->
-            <div style="background:#1e293b; border:1px solid #334155; border-radius:10px; padding:10px; margin:14px 0; width:min(520px, 92vw); text-align:left;">
-  <div style="font-size:12px; font-weight:700; color:#facc15; margin-bottom:6px;">
-    🏆 Placar Arcade Online — Registrar & Ver Jogadores
-  </div>
-  <div style="display:flex; gap:8px; margin-bottom:8px;">
-    <input
-      id="arcade-nickname-input"
-      class="arcade-input"
-      style="margin-bottom:0; flex:1;"
-      maxlength="16"
-      placeholder="Digite seu nome ou apelido arcade..."
-    />
-    <button type="button" class="hud-btn" id="btn-save-ranking" style="background:#2563eb; border-color:#93c5fd;">
-      💾 Salvar no Placar
-    </button>
-  </div>
-  <div id="ranking-status-msg" style="font-size:11px; color:#93c5fd; margin-bottom:6px; min-height:14px;"></div>
-  <div id="ranking-list-summary" style="max-height:160px; overflow-y:auto;"></div>
-</div>
+      <div style="background:#1e293b; border:1px solid #334155; border-radius:10px; padding:10px; margin:14px 0; text-align:left;">
+        <div style="font-size:12px; font-weight:700; color:#facc15; margin-bottom:6px;">
+          🏆 Placar Arcade Online — Registrar & Ver Jogadores
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <input
+            id="arcade-nickname-input"
+            class="arcade-input"
+            style="margin-bottom:0; flex:1;"
+            maxlength="16"
+            placeholder="Digite seu nome ou apelido arcade..."
+          />
+          <button type="button" class="hud-btn" id="btn-save-ranking" style="background:#2563eb; border-color:#93c5fd;">
+            💾 Salvar no Placar
+          </button>
+        </div>
+        <div id="ranking-status-msg" style="font-size:11px; color:#93c5fd; margin-bottom:6px; min-height:14px;"></div>
+        <div id="ranking-list-summary" style="max-height:160px; overflow-y:auto;"></div>
+      </div>
 
-                
-       <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
-      <a id="btn-mailto-summary" class="hud-btn" style="text-decoration:none; display:none;" target="_blank">✉️ Preparar E-mail</a>
-      <button class="hud-btn" id="btn-restart-session" style="background:#16a34a; border-color:#86efac;">🔄 Nova Sessão (START)</button>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
+        <a id="btn-mailto-summary" class="hud-btn" style="text-decoration:none; display:none;" target="_blank">✉️ Preparar E-mail</a>
+        <button class="hud-btn" id="btn-restart-session" style="background:#16a34a; border-color:#86efac;">🔄 Nova Sessão (START)</button>
+      </div>
     </div>
-  </div>  <!-- fecha .summary-card -->
-</div>    <!-- fecha #summary-modal -->
+  </div>
 
   <!-- HUD SUPERIOR ESQUERDO -->
   <div id="hud-top-left">
@@ -733,7 +735,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   </div>
 
   <!-- MODAL GAME OVER -->
-    <div id="gameover-modal">
+  <div id="gameover-modal">
     <h2>💀 DUMB WAYS TO DIE — CT EDITION</h2>
     <p id="gameover-reason">Você sofreu um acidente no campus do Bloco 734!</p>
 
@@ -743,10 +745,11 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
         <input id="arcade-nickname-input-go" class="arcade-input" style="margin-bottom:0; flex:1;" maxlength="16" placeholder="Seu nome ou apelido arcade..." />
         <button type="button" class="hud-btn" id="btn-save-ranking-go" style="background:#2563eb; border-color:#93c5fd;">💾 Salvar</button>
       </div>
+      <div id="ranking-status-msg-go" style="font-size:11px; color:#93c5fd; margin-bottom:6px; min-height:14px;"></div>
       <div id="ranking-list-go" style="max-height:150px; overflow-y:auto;"></div>
     </div>
 
-    <button class="hud-btn" id="btn-respawn" ...>
+    <button class="hud-btn" id="btn-respawn" style="background:#dc2626; border-color:#fca5a5;">
       🔄 Renascer na Praça do Bloco 734
     </button>
   </div>
@@ -809,10 +812,10 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
           <h4>🎮 Controles Unificados</h4>
           <p>• <b>W A S D / Setas / Analógico Esq.:</b> Caminhar (encoste na <b>Escada Lateral X=59.35, Z=24</b> e suba direto ao telhado!).<br/>
              • <b>Arrastar Mouse / Roda / Analógico Dir.:</b> Girar câmera 360° e aplicar Zoom.<br/>
-             • <b>[E] Interagir:</b> Coleta itens das mesas, fala com <b>Prof. Creto</b> (X=9.5, Z=22.2), toma café na ilha (X=35.8, Z=18.8), aciona Totens 3D ou inspeciona monumentos.<br/>
+             • <b>[E] Interagir:</b> Coleta itens das mesas, fala com <b>Prof. Creto</b> (X=9.5, Z=22.2), toma café na ilha (X=35.8, Z=18.8), entra/sai do Lab pela Backdoor, aciona Totens 3D ou inspeciona monumentos.<br/>
              • <b>[R] Escalar Árvore/Poste:</b> Sobe em árvores ou postes (no celular, use o <b>Analógico Esquerdo</b> para subir/descer e equilibrar; no PC use <b>W/S</b> e <b>A/D</b>; solte com <b>R</b> ou <b>Espaço</b>).<br/>
              • <b>[P] Modo Foto:</b> Primeiro <b>[P]</b> abre o visor; segundo <b>[P]</b> registra a foto e encerra o modo foto.<br/>
-             • <b>[F] Atacar:</b> Quebra as janelas curvas do Bloco 734.<br/>
+             • <b>[F] Atacar:</b> Quebra as janelas curvas do Bloco 734 ou chuta a bola com força.<br/>
              • <b>[C] Comemorar:</b> Executa dança comemorativa.<br/>
              • <b>[Q] Inventário & Quests:</b> Pausa o jogo e exibe progresso.</p>
         </div>
@@ -835,140 +838,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   wrapper.addEventListener('mouseenter', () => {
     if (gameStarted && !isPaused && !inQuizModal && !inSummaryModal) canvas.focus();
   });
-  const AVATAR_PROFILES = [
-    { id: "menino", nome: "Menino", tag: "Infantil", torso: 0x38bdf8, cab: 0xfed7aa, calca: 0x1d4ed8, esc: 0.88, prop: "none" },
-    { id: "menina", nome: "Menina", tag: "Infantil", torso: 0xf472b6, cab: 0xfed7aa, calca: 0x7c3aed, esc: 0.88, prop: "none" },
-    { id: "ado_m", nome: "Adolescente Menino", tag: "Juvenil", torso: 0x0ea5e9, cab: 0xfacc15, calca: 0x1e293b, esc: 0.96, prop: "none" },
-    { id: "ado_f", nome: "Adolescente Menina", tag: "Juvenil", torso: 0xec4899, cab: 0xfacc15, calca: 0x334155, esc: 0.96, prop: "none" },
-    { id: "cc_m", nome: "Graduação C. Ciências (Menino)", tag: "Centro de Ciências", torso: 0x14b8a6, cab: 0xfed7aa, calca: 0x0f172a, esc: 1.0, prop: "livro" },
-    { id: "cc_f", nome: "Graduação C. Ciências (Menina)", tag: "Centro de Ciências", torso: 0x2dd4bf, cab: 0xfed7aa, calca: 0x1e293b, esc: 1.0, prop: "livro" },
-    { id: "ic_m", nome: "Bolsista IC (Menino)", tag: "Iniciação Científica", torso: 0x6366f1, cab: 0xfdba74, calca: 0x1e293b, esc: 1.0, prop: "cracha" },
-    { id: "ic_f", nome: "Bolsista IC (Menina)", tag: "Iniciação Científica", torso: 0x8b5cf6, cab: 0xfdba74, calca: 0x0f172a, esc: 1.0, prop: "cracha" },
-    { id: "ica_m", nome: "Estudante ICA (Menino)", tag: "Cultura e Arte", torso: 0xf97316, cab: 0xfed7aa, calca: 0x3f2e21, esc: 1.0, prop: "arte" },
-    { id: "ica_f", nome: "Estudante ICA (Menina)", tag: "Cultura e Arte", torso: 0xf43f5e, cab: 0xfed7aa, calca: 0x27272a, esc: 1.0, prop: "arte" },
-    { id: "saude", nome: "Área da Saúde (Porangabuçu)", tag: "Med/Enf/Fisio", torso: 0xf8fafc, cab: 0xfed7aa, calca: 0x0284c7, esc: 1.0, prop: "saude" },
-    { id: "ct_eng", nome: "Centro de Tecnologia (Engenharia)", tag: "CT / UFC", torso: 0xeab308, cab: 0xfdba74, calca: 0x1e293b, esc: 1.02, prop: "capacete" },
-    { id: "comp", nome: "Estudante de Computação", tag: "CG / Sistemas", torso: 0x2563eb, cab: 0xfed7aa, calca: 0x0f172a, esc: 1.0, prop: "oculos" },
-    { id: "mestrado", nome: "Pós-Graduação: Mestrado", tag: "Mestre / UFC", torso: 0x059669, cab: 0xfed7aa, calca: 0x111827, esc: 1.02, prop: "livro" },
-    { id: "doutorado", nome: "Pós-Graduação: Doutorado", tag: "Doutor / UFC", torso: 0x4338ca, cab: 0xfed7aa, calca: 0x090d16, esc: 1.03, prop: "livro" }
-  ];
 
-  let selectedAvatar = AVATAR_PROFILES[12]; 
-  let avatarPropMesh = null;
-  let avatarLabelSprite = null;
-
-  function atualizarPlacaAvatar(nomeAvatar) {
-    if (avatarLabelSprite) {
-      player.grp.remove(avatarLabelSprite);
-      avatarLabelSprite = null;
-    }
-    avatarLabelSprite = criarPlacaFlutuante(`🧑 ${nomeAvatar}`, "#0f172a", "#38bdf8", 2.8, 0.48);
-    avatarLabelSprite.position.set(0, 2.55, 0);
-    player.grp.add(avatarLabelSprite);
-  }
-
-  function aplicarAvatarSelecionado(prof) {
-    if (!prof) return;
-    selectedAvatar = prof;
-
-    // Atualiza escala do grupo e cores de todas as partes do corpo
-    player.grp.scale.set(prof.esc, prof.esc, prof.esc);
-    player.torso.material.color.setHex(prof.torso);
-    player.cab.material.color.setHex(prof.cab);
-    player.bE.material.color.setHex(prof.cab);
-    player.bD.material.color.setHex(prof.cab);
-    player.pE.material.color.setHex(prof.calca);
-    player.pD.material.color.setHex(prof.calca);
-
-    // Garante que o material reflita na hora
-    [player.torso, player.cab, player.bE, player.bD, player.pE, player.pD].forEach((m) => {
-      m.material.needsUpdate = true;
-    });
-
-    // Remove acessório anterior
-    if (avatarPropMesh && avatarPropMesh.parent) {
-      avatarPropMesh.parent.remove(avatarPropMesh);
-      avatarPropMesh = null;
-    }
-
-    // Adiciona acessório característico do perfil escolhido
-    if (prof.prop === "capacete") {
-      avatarPropMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.56, 0.22, 0.56),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })
-      );
-      avatarPropMesh.position.set(0, 2.14, 0);
-      player.grp.add(avatarPropMesh);
-    } else if (prof.prop === "saude") {
-      avatarPropMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.36, 0.12, 0.26),
-        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
-      );
-      avatarPropMesh.position.set(0, 1.38, 0.22);
-      player.grp.add(avatarPropMesh);
-    } else if (prof.prop === "oculos") {
-      avatarPropMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.46, 0.11, 0.10),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 })
-      );
-      avatarPropMesh.position.set(0, 1.88, 0.25);
-      player.grp.add(avatarPropMesh);
-    } else if (prof.prop === "cracha" || prof.prop === "livro" || prof.prop === "arte") {
-      const corP = prof.prop === "cracha" ? 0x38bdf8 : (prof.prop === "arte" ? 0xf472b6 : 0x4ade80);
-      avatarPropMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.30, 0.07, 0.24),
-        new THREE.MeshStandardMaterial({ color: corP, roughness: 0.5 })
-      );
-      avatarPropMesh.position.set(0, -0.35, 0.16);
-      player.bD.add(avatarPropMesh);
-    }
-
-    atualizarPlacaAvatar(prof.nome);
-  }
-
-  const charGridList = document.getElementById('char-grid-list');
-  AVATAR_PROFILES.forEach((prof, i) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'char-btn' + (i === 12 ? ' active' : '');
-    btn.innerHTML = `<div>${prof.nome}</div><div style="font-size:10px; color:#94a3b8; font-weight:600;">${prof.tag}</div>`;
-    btn.onclick = () => {
-      document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      aplicarAvatarSelecionado(prof);
-      SoundEngine.playSwitch();
-    };
-    charGridList.appendChild(btn);
-  });
-
-  function entrarTelaCheiaJogo() {
-    if (!document.fullscreenElement && !wrapper.classList.contains('pseudo-fullscreen')) {
-      if (wrapper.requestFullscreen) {
-        wrapper.requestFullscreen().catch(() => wrapper.classList.add('pseudo-fullscreen'));
-      } else {
-        wrapper.classList.add('pseudo-fullscreen');
-      }
-    }
-  }
-
-  document.getElementById('btn-arcade-start').addEventListener('click', () => {
-    SoundEngine.init();
-    playerEmail = (document.getElementById('player-email-input').value || '').trim();
-    document.getElementById('arcade-start-overlay').style.display = 'none';
-    document.getElementById('character-select-overlay').style.display = 'flex';
-    entrarTelaCheiaJogo();
-    SoundEngine.playSwitch();
-  });
-
-  document.getElementById('btn-confirm-char').addEventListener('click', () => {
-    aplicarAvatarSelecionado(selectedAvatar);
-    document.getElementById('character-select-overlay').style.display = 'none';
-    gameStarted = true;
-    atualizarHUD();
-    SoundEngine.playCollect();
-    mostrarAlerta(`🎭 Jogando como ${selectedAvatar.nome}!`, 'alert-info', 2200, 'info');
-    canvas.focus();
-  });
   // ============================================================================
   // 1. MOTOR DE ÁUDIO PROCEDURAL (WEB AUDIO API)
   // ============================================================================
@@ -1069,7 +939,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     frustumSize * 0.5, -frustumSize * 0.5, -60, 220
   );
 
-  let projMode = 'perspectiva'; // 'perspectiva' | 'isometrica'
+  let projMode = 'perspectiva';
   let vanishingMode = 2;
 
   // ============================================================================
@@ -1146,6 +1016,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   const matFaixa = new THREE.MeshBasicMaterial({ color: 0xeab308 });
   const matFaixaBranca = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
   const matCalcada = new THREE.MeshStandardMaterial({ color: 0xb0aea8, roughness: 0.85 });
+  const matCalcadaCao = new THREE.MeshStandardMaterial({ color: 0x8d867e, roughness: 0.9 });
   const matAlvenaria = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
   const matVidro = new THREE.MeshStandardMaterial({
     color: 0x0f172a, roughness: 0.12, metalness: 0.8, transparent: true, opacity: 0.86
@@ -1208,15 +1079,18 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     });
   }
 
-  // Piso Urbano + Faixa de Pedestres em X = 25.5..28.5 + Calçada Ampliada na Frente do Bloco
-  addBox(68, 0.1, 11.5, matAsfalto, 35, 0.05, 7.25, 0, false);
-  addBox(66, 0.02, 0.14, matFaixa, 35, 0.11, 9.8, 0, false);
-  addBox(66, 0.02, 0.14, matFaixa, 35, 0.11, 10.2, 0, false);
+  // Piso Urbano + Faixa de Pedestres + Calçada Ampliada
+  addBox(82, 0.1, 11.5, matAsfalto, 41, 0.05, 7.25, 0, false);
+  addBox(80, 0.02, 0.14, matFaixa, 41, 0.11, 9.8, 0, false);
+  addBox(80, 0.02, 0.14, matFaixa, 41, 0.11, 10.2, 0, false);
   for (let zf = 2.2; zf <= 12.2; zf += 1.15) {
     addBox(3.2, 0.02, 0.56, matFaixaBranca, 27.0, 0.11, zf, 0, false);
   }
-  addBox(68, 0.2, 48, matCalcada, 35, 0.10, 37.0, 0, false);
-  addBox(68, 0.2, 4.0, matCalcada, 35, 0.10, 14.5, 0, false);
+  addBox(82, 0.2, 66, matCalcada, 41, 0.10, 41.0, 0, false);
+  addBox(82, 0.2, 4.0, matCalcada, 41, 0.10, 14.5, 0, false);
+
+  // Calçada distinta na área dos fundos protegida pelo cachorro (Z = 53.2..59.5)
+  addBox(64, 0.04, 6.3, matCalcadaCao, 38.0, 0.21, 56.35, 0, false);
 
   // Bloco 734
   addBox(22, 6.6, 33, matAlvenaria, 48, 3.3, 36.5);
@@ -1248,7 +1122,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   placaMesh.rotation.y = Math.PI / 2 - angPlaca;
   scene.add(placaMesh);
 
-  // Painéis Fotovoltaicos no Telhado (Y = 6.60m) + Balizador IoT de Borda
+  // Painéis Fotovoltaicos no Telhado
   [29.0, 34.0].forEach((zf) => {
     const painel = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.12, 2.2), matSolar);
     painel.position.set(48.0, 7.05, zf);
@@ -1462,12 +1336,6 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     arb.receiveShadow = true;
     scene.add(arb);
   });
-  // Sala do Laboratório de Asfalto com entrada livre pelo lado oeste (X ~ 59.2) e backdoor nos fundos
-  // Parede leste, norte e sul com abertura de porta backdoor nos fundos (Z = 52.5, X = 60.5)
-  addBox(0.22, 3.8, 15.0, matAlvenaria, 65.8, 2.0, 36.0);
-  addBox(6.8, 3.8, 0.22, matAlvenaria, 62.5, 2.0, 28.5);
-  // Parede sul dividida para criar a porta backdoor nos fundos
-  addBox(4.4, 3.8, 0.22, matAlvenaria, 63.6, 2.0, 43.5);  
 
   // Postes de Iluminação Escaláveis ([R])
   const postesData = [
@@ -1488,7 +1356,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
 
   // Cones Frontais + Cones de Área Restrita nos Fundos do Bloco
   [[35.3, 16.2], [35.9, 15.6], [36.5, 16.9], [37.1, 16.3],
-   [59.5, 53.0], [58.0, 53.6], [36.0, 53.6], [14.5, 53.0]].forEach(([cx, cz]) => {
+   [59.5, 53.6], [56.0, 53.6], [36.0, 53.6], [14.5, 53.6]].forEach(([cx, cz]) => {
     const c = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 14), matCone);
     c.position.set(cx, 0.2 + 0.475, cz);
     c.castShadow = true;
@@ -1496,7 +1364,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   });
 
   const placaFundos = criarPlacaFlutuante("⛔ ÁREA RESTRITA • CÃO DE GUARDA", "#7f1d1d", "#fca5a5", 3.6, 0.65);
-  placaFundos.position.set(58.8, 2.3, 53.4);
+  placaFundos.position.set(46.0, 2.3, 53.6);
   scene.add(placaFundos);
 
   // Abrigo Cisalhado
@@ -1597,8 +1465,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     [pE, pD, torso, cab, bE, bD].forEach(part => { part.castShadow = true; grp.add(part); });
     scene.add(grp);
     return { grp, bE, bD, pE, pD, torso, cab };
-  }  
- 
+  }
 
   // Sistema de Notificações Limpo (Sem Spam — máximo 2 banners e cooldown por canal)
   const alertStack = document.getElementById('alert-stack');
@@ -1722,6 +1589,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
 
   let quizDeck = [];
   let quizIdx = 0;
+  let quizTentativaAtual = 0;
   let gameStarted = false;
   let sessionSeconds = 0;
   let playerEmail = "";
@@ -1741,37 +1609,33 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   let shakeTimer = 0;
   let stepAccumulator = 0;
 
-  let rivalRun = {
-  nome: "Rival CT",
-  score: 450,
-  tempo: 55
-};
+  let rivalRun = { nome: "Rival CT", score: 450, tempo: 55 };
 
-function calcularScoreJogador() {
-  const invCount = collectibles.filter(c => c.coletado).length;
-  const pontos =
-    invCount * 100 +
-    pState.quests.fotos.size * 150 +
-    pState.quests.cretoAcertos * 200 +
-    windowsBrokenCount * 50;
-  const penalidade = Math.max(0, (100 - Math.round(energy)) * 2);
-  return Math.max(0, pontos - penalidade);
-}
+  function calcularScoreJogador() {
+    const invCount = collectibles.filter(c => c.coletado).length;
+    const pontos =
+      invCount * 100 +
+      pState.quests.fotos.size * 150 +
+      pState.quests.cretoAcertos * 200 +
+      windowsBrokenCount * 50;
+    const penalidade = Math.max(0, (100 - Math.round(energy)) * 2);
+    return Math.max(0, pontos - penalidade);
+  }
 
-let ultimoScorePvP = 0;
-function atualizarPlacar1v1() {
-  const meuScore = calcularScoreJogador();
-  const badge = document.getElementById('pvp-badge');
-  if (badge) {
-    badge.textContent = `⚔️ 1v1: Você ${meuScore} pts vs ${rivalRun.nome} ${rivalRun.score} pts`;
-    badge.style.color = meuScore >= rivalRun.score ? '#4ade80' : '#facc15';
+  let ultimoScorePvP = 0;
+  function atualizarPlacar1v1() {
+    const meuScore = calcularScoreJogador();
+    const badge = document.getElementById('pvp-badge');
+    if (badge) {
+      badge.textContent = `⚔️ 1v1: Você ${meuScore} pts vs ${rivalRun.nome} ${rivalRun.score} pts`;
+      badge.style.color = meuScore >= rivalRun.score ? '#4ade80' : '#facc15';
+    }
+    if (meuScore > rivalRun.score && ultimoScorePvP <= rivalRun.score) {
+      SoundEngine.playCollect();
+      mostrarAlerta(`🔥 VOCÊ ASSUMIU A LIDERANÇA DO 1v1 (${meuScore} vs ${rivalRun.score} pts)!`, "alert-success", 2800, "pvp");
+    }
+    ultimoScorePvP = meuScore;
   }
-  if (meuScore > rivalRun.score && ultimoScorePvP <= rivalRun.score) {
-    SoundEngine.playCollect();
-    mostrarAlerta(`🔥 VOCÊ ASSUMIU A LIDERANÇA DO 1v1 (${meuScore} vs ${rivalRun.score} pts)!`, "alert-success", 2800, "pvp");
-  }
-  ultimoScorePvP = meuScore;
-}
 
   const pState = {
     pos: new THREE.Vector3(24.0, 0.2, 15.2),
@@ -1794,7 +1658,9 @@ function atualizarPlacar1v1() {
       poste: false,
       predioSolar: false,
       travessia: false,
-      cretoAcertos: 0
+      cretoAcertos: 0,
+      cretoConcluido: false,
+      labAsfaltoVisitado: false
     }
   };
 
@@ -1842,14 +1708,14 @@ function atualizarPlacar1v1() {
     setBadge('mq-poste', pState.quests.poste);
     setBadge('mq-solar', pState.quests.predioSolar);
     setBadge('mq-rua', pState.quests.travessia);
-    setBadge('mq-creto', pState.quests.cretoAcertos >= 4);
+    setBadge('mq-creto', pState.quests.cretoConcluido || pState.quests.cretoAcertos >= 4);
     atualizarPlacar1v1();
   }
 
-    // ============================================================================
+  // ============================================================================
   // SISTEMA DE RANKING ARCADE (local + opcional via API REST)
   // ============================================================================
-  const RANKING_API_URL = ""; // Deixe vazio para salvar só no navegador (localStorage)
+  const RANKING_API_URL = "";
 
   function montarResumoMissoes() {
     const inv = collectibles.filter(c => c.coletado).length;
@@ -1909,7 +1775,7 @@ function atualizarPlacar1v1() {
     );
     const registro = {
       nome: nomeLimpo,
-      avatar: (typeof selectedAvatar !== "undefined" && selectedAvatar) ? selectedAvatar.nome : "Estudante de Computação",
+      avatar: selectedAvatar ? selectedAvatar.nome : "Estudante de Computação",
       score: calcularScoreJogador(),
       tempo: formatarTempo(sessionSeconds),
       missoes: montarResumoMissoes(),
@@ -1967,24 +1833,41 @@ function atualizarPlacar1v1() {
     `).join("");
   }
 
-  // Handlers dos botões Salvar (um por modal)
-  const btnSaveSum = document.getElementById("btn-save-ranking");
-  if (btnSaveSum) {
-    btnSaveSum.addEventListener("click", async () => {
-      const inputNick = document.getElementById("arcade-nickname-input");
-      await registrarNoRankingArcade(inputNick ? inputNick.value : "", "sum");
-      SoundEngine.playCollect();
-    });
-  }
+  (function ligarBotoesRanking() {
+    const btnSum = document.getElementById('btn-save-ranking');
+    if (btnSum) {
+      btnSum.addEventListener('click', async () => {
+        const msg = document.getElementById('ranking-status-msg');
+        if (msg) { msg.textContent = '⏳ Salvando...'; msg.style.color = '#93c5fd'; }
+        const apelido = (document.getElementById('arcade-nickname-input')?.value || '').trim();
+        try {
+          await registrarNoRankingArcade(apelido || 'Jogador_CT', 'sum');
+          await renderizarTabelaRanking('ranking-list-summary');
+          if (msg) { msg.textContent = '✅ Salvo no placar!'; msg.style.color = '#4ade80'; }
+        } catch (err) {
+          if (msg) { msg.textContent = '❌ Erro ao salvar.'; msg.style.color = '#f87171'; }
+          console.error(err);
+        }
+      });
+    }
 
-  const btnSaveGo = document.getElementById("btn-save-ranking-go");
-  if (btnSaveGo) {
-    btnSaveGo.addEventListener("click", async () => {
-      const inputNick = document.getElementById("arcade-nickname-input-go");
-      await registrarNoRankingArcade(inputNick ? inputNick.value : "", "go");
-      SoundEngine.playCollect();
-    });
-  }
+    const btnGo = document.getElementById('btn-save-ranking-go');
+    if (btnGo) {
+      btnGo.addEventListener('click', async () => {
+        const msg = document.getElementById('ranking-status-msg-go');
+        if (msg) { msg.textContent = '⏳ Salvando...'; msg.style.color = '#93c5fd'; }
+        const apelido = (document.getElementById('arcade-nickname-input-go')?.value || '').trim();
+        try {
+          await registrarNoRankingArcade(apelido || 'Jogador_CT', 'go');
+          await renderizarTabelaRanking('ranking-list-go');
+          if (msg) { msg.textContent = '✅ Salvo no placar!'; msg.style.color = '#4ade80'; }
+        } catch (err) {
+          if (msg) { msg.textContent = '❌ Erro ao salvar.'; msg.style.color = '#f87171'; }
+          console.error(err);
+        }
+      });
+    }
+  })();
 
   function abrirResumoSessao() {
     const invCount = collectibles.filter(c => c.coletado).length;
@@ -2029,7 +1912,15 @@ function atualizarPlacar1v1() {
     const mailBtn = document.getElementById('btn-mailto-summary');
     if (emailLimpo) {
       const corpo = encodeURIComponent(
-        `Resumo Bloco 734 (CT/UFC)\nTempo: ${tempoStr}\nInventário: ${invCount}/${collectibles.length}\nFotos: ${pState.quests.fotos.size}/5\nAcertos Creto: ${pState.quests.cretoAcertos}/4\nVidros quebrados: ${windowsBrokenCount}/${breakableWindows.length}\nMini-quests: ${miniDone}/5\n\nObrigado por jogar!`
+        `Resumo Bloco 734 (CT/UFC)
+Tempo: ${tempoStr}
+Inventário: ${invCount}/${collectibles.length}
+Fotos: ${pState.quests.fotos.size}/5
+Acertos Creto: ${pState.quests.cretoAcertos}/4
+Vidros quebrados: ${windowsBrokenCount}/${breakableWindows.length}
+Mini-quests: ${miniDone}/5
+
+Obrigado por jogar!`
       );
       mailBtn.href = `mailto:${encodeURIComponent(emailLimpo)}?subject=${encodeURIComponent('Resumo da Sessão — Bloco 734 (CT/UFC)')}&body=${corpo}`;
       mailBtn.style.display = 'inline-block';
@@ -2039,6 +1930,7 @@ function atualizarPlacar1v1() {
 
     inSummaryModal = true;
     document.getElementById('summary-modal').style.display = 'flex';
+    renderizarTabelaRanking('ranking-list-summary');
   }
 
   function fecharResumoSessao() {
@@ -2046,58 +1938,6 @@ function atualizarPlacar1v1() {
     document.getElementById('summary-modal').style.display = 'none';
     if (gameStarted) canvas.focus();
   }
-
-  document.getElementById('btn-arcade-start').addEventListener('click', () => {
-    SoundEngine.init();
-    playerEmail = (document.getElementById('player-email-input').value || '').trim();
-    gameStarted = true;
-    document.getElementById('arcade-start-overlay').style.display = 'none';
-    SoundEngine.playSwitch();
-    atualizarHUD();
-    canvas.focus();
-  });
-
- 
-    // ==========================================================================
-  // Handlers dos botões "Salvar no Placar"
-  // ==========================================================================
-  (function ligarBotoesRanking() {
-    // Summary
-    const btnSum = document.getElementById('btn-save-ranking');
-    if (btnSum) {
-      btnSum.addEventListener('click', async () => {
-        const msg = document.getElementById('ranking-status-msg');
-        if (msg) { msg.textContent = '⏳ Salvando...'; msg.style.color = '#93c5fd'; }
-        const apelido = (document.getElementById('arcade-nickname-input')?.value || '').trim();
-        try {
-          await registrarNoRankingArcade(apelido || 'Jogador_CT');
-          await renderizarTabelaRanking('ranking-list-summary');
-          if (msg) { msg.textContent = '✅ Salvo no placar!'; msg.style.color = '#4ade80'; }
-        } catch (err) {
-          if (msg) { msg.textContent = '❌ Erro ao salvar.'; msg.style.color = '#f87171'; }
-          console.error(err);
-        }
-      });
-    }
-
-    // Gameover
-    const btnGo = document.getElementById('btn-save-ranking-go');
-    if (btnGo) {
-      btnGo.addEventListener('click', async () => {
-        const msg = document.getElementById('ranking-status-msg-go');
-        if (msg) { msg.textContent = '⏳ Salvando...'; msg.style.color = '#93c5fd'; }
-        const apelido = (document.getElementById('arcade-nickname-input-go')?.value || '').trim();
-        try {
-          await registrarNoRankingArcade(apelido || 'Jogador_CT');
-          await renderizarTabelaRanking('ranking-list-go');
-          if (msg) { msg.textContent = '✅ Salvo no placar!'; msg.style.color = '#4ade80'; }
-        } catch (err) {
-          if (msg) { msg.textContent = '❌ Erro ao salvar.'; msg.style.color = '#f87171'; }
-          console.error(err);
-        }
-      });
-    }
-  })();
 
   document.getElementById('btn-summary').addEventListener('click', () => {
     abrirResumoSessao();
@@ -2117,6 +1957,8 @@ function atualizarPlacar1v1() {
     pState.quests.predioSolar = false;
     pState.quests.travessia = false;
     pState.quests.cretoAcertos = 0;
+    pState.quests.cretoConcluido = false;
+    pState.quests.labAsfaltoVisitado = false;
     collectibles.forEach(c => { c.coletado = false; c.mesh.visible = true; });
     fecharResumoSessao();
     gameStarted = false;
@@ -2140,6 +1982,7 @@ function atualizarPlacar1v1() {
         isDead = true;
         document.getElementById('gameover-reason').textContent = motivo;
         document.getElementById('gameover-modal').style.display = 'flex';
+        renderizarTabelaRanking('ranking-list-go');
         return;
       }
       mostrarAlerta(`💔 -${qtd} Life! ${motivo}`, 'alert-danger', 2600, 'damage');
@@ -2153,6 +1996,7 @@ function atualizarPlacar1v1() {
   function abrirQuizCreto() {
     quizDeck = [...bancoPerguntasCreto].sort(() => Math.random() - 0.5).slice(0, 4);
     quizIdx = 0;
+    quizTentativaAtual = 0;
     pState.quests.cretoAcertos = 0;
     inQuizModal = true;
     document.getElementById('creto-modal').style.display = 'flex';
@@ -2166,6 +2010,7 @@ function atualizarPlacar1v1() {
   }
 
   function renderizarPerguntaCreto() {
+    quizTentativaAtual = 0;
     const item = quizDeck[quizIdx];
     document.getElementById('creto-progress').textContent = `Pergunta ${quizIdx + 1} / 4 • Acertos: ${pState.quests.cretoAcertos}`;
     document.getElementById('creto-question').textContent = item.q;
@@ -2527,80 +2372,96 @@ function atualizarPlacar1v1() {
     [cafePos.x, 1.0, cafePos.z], [1.1, 1.7, 1.0],
     { isCoffeeMachine: true }
   );
-  
-// ============================================================================
-  // 7B. LABORATÓRIO DE ASFALTO (ALINHADO), CALÇADA DO CÃO & CAMPO TOM SOBRE TOM
+
   // ============================================================================
-  const matGramaClara = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.88 });
-  const matGramaEscura = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.88 });
+  // 7B. LABORATÓRIO DE ASFALTO OCULTO (PORTA BACKDOOR IDA & VOLTA) & CAMPO
+  // ============================================================================
+  const matGramaClara = new THREE.MeshBasicMaterial({ color: 0x16a34a });
+  const matGramaEscura = new THREE.MeshBasicMaterial({ color: 0x15803d });
   const matLinhaCampo = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
   const matBancadaLab = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.3 });
   const matAcoLab = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
 
-  // Amplia calçada/piso para acomodar o Lab, a área dos fundos e o Campo ao fundo
-  addBox(82, 0.2, 66, matCalcada, 41, 0.10, 41.0, 0, false);
+  // Sala do Laboratório de Asfalto (ocultada do mundo externo até interagir com a porta backdoor)
+  const labGroup = new THREE.Group();
+  const labX = 51.5, labZ = 36.5;
+  labGroup.position.set(labX, 0.2, labZ);
+  labGroup.visible = false;
+  scene.add(labGroup);
 
-  // Laboratório de Asfalto do CT (X = 62.5, Z = 36.0) — bancadas bem centralizadas e contidas
-  const labX = 62.5, labZ = 36.0;
-  addBox(7.2, 0.14, 15.6, new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 }), labX, 0.17, labZ, 0, false);
-  addBox(0.22, 3.8, 15.6, matAlvenaria, labX + 3.4, 2.0, labZ);
-  addBox(7.2, 3.8, 0.22, matAlvenaria, labX, 2.0, labZ - 7.7);
-  addBox(5.0, 3.8, 0.22, matAlvenaria, labX + 1.1, 2.0, labZ + 7.7);
-  addBox(7.2, 0.18, 15.6, matMetalGalv, labX, 3.95, labZ);
+  function addLabBox(w, h, d, mat, lx, ly, lz) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(lx, ly, lz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    labGroup.add(m);
+    return m;
+  }
 
-  const placaLab = criarPlacaFlutuante("🧪 LAB. DE ASFALTO • CT/UFC", "#0f172a", "#38bdf8", 4.2, 0.75);
-  placaLab.position.set(labX, 4.55, labZ);
-  scene.add(placaLab);
+  // Piso, paredes fechadas, teto e porta interna de saída do laboratório
+  addLabBox(9.0, 0.14, 14.0, new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 }), 0, 0.07, 0);
+  addLabBox(0.24, 3.8, 14.0, matAlvenaria, 4.4, 1.9, 0);
+  addLabBox(0.24, 3.8, 14.0, matAlvenaria, -4.4, 1.9, 0);
+  addLabBox(9.0, 3.8, 0.24, matAlvenaria, 0, 1.9, -6.9);
+  addLabBox(9.0, 3.8, 0.24, matAlvenaria, 0, 1.9, 6.9);
+  addLabBox(9.2, 0.20, 14.2, matMetalGalv, 0, 3.9, 0);
+
+  const placaLabInterno = criarPlacaFlutuante("🧪 LAB. DE ASFALTO • CT/UFC", "#0f172a", "#38bdf8", 4.2, 0.75);
+  placaLabInterno.position.set(0, 3.3, -5.8);
+  labGroup.add(placaLabInterno);
 
   const bancadasAsfalto = [
     {
       id: "lab_agregados",
       nome: "Bancada 1: Agregados e Preparação de Amostras",
-      x: labX - 0.6, z: labZ - 5.4,
+      lx: -2.2, lz: -3.6,
       desc: "Peneiras granulométricas (aço inox, latão, nylon), agitador mecânico/elétrico, repartidor de amostras (quarteador/Jones), balanças, estufas/chapas aquecedoras, equivalente de areia e massa específica.",
       meta: "Agregados • Granulometria & Amostragem [E]"
     },
     {
       id: "lab_ligantes",
       nome: "Bancada 2: Ligantes Asfálticos (CAP e Emulsões)",
-      x: labX - 0.6, z: labZ - 1.8,
+      lx: -2.2, lz: 2.8,
       desc: "Viscosímetros (rotacional, Saybolt Furol, capilares) e banhos, penetrômetro, ponto de fulgor e anel e bola, estufas de envelhecimento (RTFOT), ductilômetro, reômetro de cisalhamento dinâmico (DSR) e alambiques.",
       meta: "CAP & Emulsões • Reologia e Envelhecimento [E]"
     },
     {
       id: "lab_misturas",
       nome: "Bancada 3: Misturas Asfálticas e Dosagem",
-      x: labX - 0.6, z: labZ + 1.8,
+      lx: 2.2, lz: -3.6,
       desc: "Misturador automático/planetário, compactador Marshall, giratório Superpave, de placas/prismas, prensa Marshall, ensaio Rice, extratores de betume (rotarex, refluxo, soxhlet), bombas de vácuo e ensaios mecânicos (tração indireta, triaxial dinâmico, simulador de tráfego / roda carregada).",
       meta: "Dosagem & Desempenho Mecânico [E]"
     },
     {
       id: "lab_seguranca",
       nome: "Bancada 4: Utensílios, Medição e Segurança",
-      x: labX - 0.6, z: labZ + 5.4,
+      lx: 2.2, lz: 2.8,
       desc: "Termômetros, paquímetros, extensômetros, relógios comparadores, recipientes/bandejas/espátulas/cálices/solventes/óleos e segurança: coifa de exaustão, lava-olhos, luvas térmicas e aventais.",
       meta: "Metrologia & EPIs de Laboratório [E]"
     }
   ];
 
   bancadasAsfalto.forEach((b, idx) => {
-    addBox(1.7, 0.92, 2.3, matBancadaLab, b.x, 0.65, b.z);
-    addBox(1.76, 0.08, 2.36, matAcoLab, b.x, 1.14, b.z);
+    const wx = labX + b.lx;
+    const wz = labZ + b.lz;
+    addLabBox(1.8, 0.92, 2.4, matBancadaLab, b.lx, 0.46, b.lz);
+    addLabBox(1.86, 0.08, 2.46, matAcoLab, b.lx, 0.95, b.lz);
+
     const eq1 = new THREE.Mesh(
-      idx === 1 ? new THREE.CylinderGeometry(0.26, 0.26, 0.50, 16) : new THREE.BoxGeometry(0.50, 0.42, 0.50),
+      idx === 1 ? new THREE.CylinderGeometry(0.28, 0.28, 0.52, 16) : new THREE.BoxGeometry(0.54, 0.44, 0.54),
       idx === 2 ? matSolar : matAcoLab
     );
-    eq1.position.set(b.x - 0.22, 1.38, b.z - 0.40);
+    eq1.position.set(b.lx - 0.25, 1.21, b.lz - 0.42);
     eq1.castShadow = true;
-    scene.add(eq1);
+    labGroup.add(eq1);
 
-    const eq2 = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.38, 14), matMadeira);
-    eq2.position.set(b.x + 0.22, 1.35, b.z + 0.40);
+    const eq2 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.40, 14), matMadeira);
+    eq2.position.set(b.lx + 0.25, 1.19, b.lz + 0.42);
     eq2.castShadow = true;
-    scene.add(eq2);
+    labGroup.add(eq2);
 
     const totemB = {
-      id: b.id, titulo: b.nome, x: b.x, z: b.z,
+      id: b.id, titulo: b.nome, x: wx, z: wz,
       acaoFn: () => {
         SoundEngine.playSwitch();
         document.getElementById('ar-title').textContent = b.nome;
@@ -2613,44 +2474,74 @@ function atualizarPlacar1v1() {
     eq1.userData.totem = totemB;
     eq2.userData.totem = totemB;
     clickableTotems.push(eq1, eq2);
-    registrarAR(b.nome, "LABORATÓRIO DE ASFALTO • CT", b.desc, b.meta, [b.x, 1.2, b.z], [2.0, 1.8, 2.5], { totem: totemB });
+    registrarAR(b.nome, "LABORATÓRIO DE ASFALTO • CT", b.desc, b.meta, [wx, 1.2, wz], [2.1, 1.8, 2.6], { totem: totemB });
   });
 
-  // Backdoor nos fundos (na transição da calçada protegida pelo cachorro -> Lab de Asfalto)
-  const backdoorPos = new THREE.Vector3(60.2, 0.2, 54.0);
-  const backdoorMesh = addBox(0.24, 2.3, 1.35, new THREE.MeshStandardMaterial({
+  // Porta interna dentro do laboratório para sair de volta à área do cachorro
+  const portaSaidaLocal = new THREE.Vector3(0, 1.15, 6.2);
+  const portaSaidaMesh = addLabBox(1.4, 2.3, 0.24, new THREE.MeshStandardMaterial({
+    color: 0x16a34a, emissive: 0x14532d, emissiveIntensity: 0.5, roughness: 0.4
+  }), portaSaidaLocal.x, portaSaidaLocal.y, portaSaidaLocal.z);
+  const placaSaidaLab = criarPlacaFlutuante("🚪 SAIR DO LAB [E]", "#14532d", "#86efac", 3.2, 0.58);
+  placaSaidaLab.position.set(0, 2.65, 5.9);
+  labGroup.add(placaSaidaLab);
+
+  const backdoorPos = new THREE.Vector3(46.0, 0.2, 54.6);
+  const backdoorMesh = addBox(1.45, 2.3, 0.26, new THREE.MeshStandardMaterial({
     color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.55, roughness: 0.4
   }), backdoorPos.x, 1.35, backdoorPos.z);
-  const placaBackdoor = criarPlacaFlutuante("🚪 BACKDOOR LAB ASFALTO [E]", "#7f1d1d", "#fca5a5", 3.5, 0.62);
+  const placaBackdoor = criarPlacaFlutuante("🚪 PORTA LAB ASFALTO [E]", "#7f1d1d", "#fca5a5", 3.6, 0.62);
   placaBackdoor.position.set(backdoorPos.x, 2.85, backdoorPos.z);
   scene.add(placaBackdoor);
 
+  let insideLabAsfalto = false;
+
+  function entrarNoLabAsfalto() {
+    SoundEngine.playSwitch();
+    insideLabAsfalto = true;
+    labGroup.visible = true;
+    pState.quests.labAsfaltoVisitado = true;
+    pState.pos.set(labX, 0.2, labZ + 4.2);
+    mostrarAlerta("🧪 Você entrou no Laboratório de Asfalto! Use [E] nas bancadas e na porta de saída.", "alert-success", 3200, "lab");
+    atualizarHUD();
+  }
+
+  function sairDoLabAsfalto() {
+    SoundEngine.playSwitch();
+    insideLabAsfalto = false;
+    labGroup.visible = false;
+    pState.pos.set(backdoorPos.x, 0.2, backdoorPos.z - 1.4);
+    mostrarAlerta("🚪 Você saiu do Laboratório de Asfalto de volta para os fundos.", "alert-info", 2600, "lab");
+  }
+
   const backdoorAction = {
     id: "backdoor_lab_asfalto",
-    titulo: "Backdoor Secreta — Laboratório de Asfalto",
+    titulo: "Porta do Laboratório de Asfalto (Área dos Fundos)",
     x: backdoorPos.x, z: backdoorPos.z,
-    acaoFn: () => {
-      SoundEngine.playSwitch();
-      pState.pos.set(61.8, 0.2, 41.0);
-      pState.quests.labAsfaltoVisitado = true;
-      mostrarAlerta("🚪 Você entrou pela BACKDOOR no Laboratório de Asfalto do CT!", "alert-success", 3000, "lab");
-      atualizarHUD();
-    }
+    acaoFn: entrarNoLabAsfalto
+  };
+  const exitLabAction = {
+    id: "saida_lab_asfalto",
+    titulo: "Porta de Saída — Laboratório de Asfalto",
+    x: labX + portaSaidaLocal.x, z: labZ + portaSaidaLocal.z,
+    acaoFn: sairDoLabAsfalto
   };
   backdoorMesh.userData.totem = backdoorAction;
-  clickableTotems.push(backdoorMesh);
+  portaSaidaMesh.userData.totem = exitLabAction;
+  clickableTotems.push(backdoorMesh, portaSaidaMesh);
+
   registrarAR(
-    "Backdoor do Laboratório de Asfalto (Fundos)",
-    "ATALHO SECRETO • ÁREA DO CÃO DE GUARDA",
-    "Porta nos fundos perto da área do cachorro. Pressione [E] para entrar direto no Laboratório de Asfalto!",
-    "Porta Emissiva • Teleporte Interno para o Lab [E]",
-    [backdoorPos.x, 1.3, backdoorPos.z], [1.2, 2.4, 1.6],
+    "Porta do Laboratório de Asfalto (Fundos)",
+    "ACESSO INTERNO AO LAB • ÁREA DO CÃO",
+    "Porta na área dos fundos vigiada pelo cachorro. Pressione [E] para entrar no laboratório.",
+    "Porta Emissiva • Acesso Interno ao Lab [E]",
+    [backdoorPos.x, 1.3, backdoorPos.z], [1.6, 2.4, 1.2],
     { totem: backdoorAction }
   );
 
   // Campo de Futebol ao Fundo (separado da calçada do cachorro por Z = 59.5..61.5)
-  const campoX = 38.0, campoZ = 66.5;
-  const campoW = 22.0, campoD = 11.0;
+  const campoX = 38.0, campoZ = 67.0;
+  const campoW = 24.0, campoD = 11.0;
   const numFaixas = 8;
   const faixaW = campoW / numFaixas;
   for (let i = 0; i < numFaixas; i++) {
@@ -2670,14 +2561,13 @@ function atualizarPlacar1v1() {
   circuloCentro.position.set(campoX, 0.195, campoZ);
   scene.add(circuloCentro);
 
-  // Grandes áreas (esquerda e direita)
+  // Grandes áreas e traves
   [-1, 1].forEach((lado) => {
     const gx = campoX + lado * (campoW * 0.5 - 1.8);
     addBox(3.4, 0.03, 0.14, matLinhaCampo, gx, 0.19, campoZ - 2.3, 0, false);
     addBox(3.4, 0.03, 0.14, matLinhaCampo, gx, 0.19, campoZ + 2.3, 0, false);
     addBox(0.14, 0.03, 4.74, matLinhaCampo, campoX + lado * (campoW * 0.5 - 3.5), 0.19, campoZ, 0, false);
 
-    // Traves
     const posteX = campoX + lado * (campoW * 0.5 - 0.25);
     addBox(0.12, 1.85, 0.12, matLinhaCampo, posteX, 1.08, campoZ - 1.5);
     addBox(0.12, 1.85, 0.12, matLinhaCampo, posteX, 1.08, campoZ + 1.5);
@@ -2698,8 +2588,6 @@ function atualizarPlacar1v1() {
   const bolaVel = new THREE.Vector3(0, 0, 0);
   let golsCampo = 0;
 
-
-  
   // ============================================================================
   // 8. JOGADOR ARTICULADO, LANTERNA, MINI-QUESTS, VIGILANTES & MODO FOTO
   // ============================================================================
@@ -2752,6 +2640,120 @@ function atualizarPlacar1v1() {
   scene.add(arBoxHelper);
   let arTimer = 0;
 
+  let selectedAvatar = AVATAR_PROFILES[12];
+  let avatarPropMesh = null;
+  let avatarLabelSprite = null;
+
+  function atualizarPlacaAvatar(nomeAvatar) {
+    if (avatarLabelSprite) {
+      player.grp.remove(avatarLabelSprite);
+      avatarLabelSprite = null;
+    }
+    avatarLabelSprite = criarPlacaFlutuante(`🧑 ${nomeAvatar}`, "#0f172a", "#38bdf8", 2.8, 0.48);
+    avatarLabelSprite.position.set(0, 2.55, 0);
+    player.grp.add(avatarLabelSprite);
+  }
+
+  function aplicarAvatarSelecionado(prof) {
+    if (!prof) return;
+    selectedAvatar = prof;
+
+    player.grp.scale.set(prof.esc, prof.esc, prof.esc);
+    player.torso.material.color.setHex(prof.torso);
+    player.cab.material.color.setHex(prof.cab);
+    player.bE.material.color.setHex(prof.cab);
+    player.bD.material.color.setHex(prof.cab);
+    player.pE.material.color.setHex(prof.calca);
+    player.pD.material.color.setHex(prof.calca);
+
+    [player.torso, player.cab, player.bE, player.bD, player.pE, player.pD].forEach((m) => {
+      m.material.needsUpdate = true;
+    });
+
+    if (avatarPropMesh && avatarPropMesh.parent) {
+      avatarPropMesh.parent.remove(avatarPropMesh);
+      avatarPropMesh = null;
+    }
+
+    if (prof.prop === "capacete") {
+      avatarPropMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.22, 0.56),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })
+      );
+      avatarPropMesh.position.set(0, 2.14, 0);
+      player.grp.add(avatarPropMesh);
+    } else if (prof.prop === "saude") {
+      avatarPropMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.12, 0.26),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
+      );
+      avatarPropMesh.position.set(0, 1.38, 0.22);
+      player.grp.add(avatarPropMesh);
+    } else if (prof.prop === "oculos") {
+      avatarPropMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.11, 0.10),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 })
+      );
+      avatarPropMesh.position.set(0, 1.88, 0.25);
+      player.grp.add(avatarPropMesh);
+    } else if (prof.prop === "cracha" || prof.prop === "livro" || prof.prop === "arte") {
+      const corP = prof.prop === "cracha" ? 0x38bdf8 : (prof.prop === "arte" ? 0xf472b6 : 0x4ade80);
+      avatarPropMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.30, 0.07, 0.24),
+        new THREE.MeshStandardMaterial({ color: corP, roughness: 0.5 })
+      );
+      avatarPropMesh.position.set(0, -0.35, 0.16);
+      player.bD.add(avatarPropMesh);
+    }
+
+    atualizarPlacaAvatar(prof.nome);
+  }
+
+  const charGridList = document.getElementById('char-grid-list');
+  AVATAR_PROFILES.forEach((prof, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'char-btn' + (i === 12 ? ' active' : '');
+    btn.innerHTML = `<div>${prof.nome}</div><div style="font-size:10px; color:#94a3b8; font-weight:600;">${prof.tag}</div>`;
+    btn.onclick = () => {
+      document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      aplicarAvatarSelecionado(prof);
+      SoundEngine.playSwitch();
+    };
+    charGridList.appendChild(btn);
+  });
+
+  function entrarTelaCheiaJogo() {
+    if (!document.fullscreenElement && !wrapper.classList.contains('pseudo-fullscreen')) {
+      if (wrapper.requestFullscreen) {
+        wrapper.requestFullscreen().catch(() => wrapper.classList.add('pseudo-fullscreen'));
+      } else {
+        wrapper.classList.add('pseudo-fullscreen');
+      }
+    }
+  }
+
+  document.getElementById('btn-arcade-start').addEventListener('click', () => {
+    SoundEngine.init();
+    playerEmail = (document.getElementById('player-email-input').value || '').trim();
+    document.getElementById('arcade-start-overlay').style.display = 'none';
+    document.getElementById('character-select-overlay').style.display = 'flex';
+    entrarTelaCheiaJogo();
+    SoundEngine.playSwitch();
+  });
+
+  document.getElementById('btn-confirm-char').addEventListener('click', () => {
+    aplicarAvatarSelecionado(selectedAvatar);
+    document.getElementById('character-select-overlay').style.display = 'none';
+    gameStarted = true;
+    atualizarHUD();
+    SoundEngine.playCollect();
+    mostrarAlerta(`🎭 Jogando como ${selectedAvatar.nome}!`, 'alert-info', 2200, 'info');
+    canvas.focus();
+  });
+
+  aplicarAvatarSelecionado(selectedAvatar);
   atualizarHUD();
 
   function acionarVigilantes(motivo) {
@@ -2799,6 +2801,8 @@ function atualizarPlacar1v1() {
   document.getElementById('btn-respawn').addEventListener('click', () => {
     isDead = false;
     energy = 100;
+    insideLabAsfalto = false;
+    labGroup.visible = false;
     pState.pos.set(24.0, 0.2, 15.2);
     pState.velY = 0;
     pState.wasOnRoof = false;
@@ -3172,6 +3176,7 @@ function atualizarPlacar1v1() {
   }
 
   function encontrarArvoreOuPosteProximo() {
+    if (insideLabAsfalto) return null;
     for (const arv of arvoresCoords) {
       if (Math.hypot(pState.pos.x - arv.x, pState.pos.z - arv.z) < 3.0) {
         return { tipo: 'arvore', nome: arv.nome, x: arv.x, z: arv.z, maxH: arv.h, balance: 0, coruja: arv.temCoruja };
@@ -3211,6 +3216,27 @@ function atualizarPlacar1v1() {
   }
 
   function encontrarInteracaoE() {
+    if (insideLabAsfalto) {
+      if (Math.hypot(pState.pos.x - exitLabAction.x, pState.pos.z - exitLabAction.z) < 2.8) {
+        return { tipo: 'totem', totem: exitLabAction };
+      }
+      for (const b of bancadasAsfalto) {
+        const wx = labX + b.lx;
+        const wz = labZ + b.lz;
+        if (Math.hypot(pState.pos.x - wx, pState.pos.z - wz) < 2.6) {
+          return { tipo: 'totem', totem: { id: b.id, titulo: b.nome, x: wx, z: wz, acaoFn: () => {
+            SoundEngine.playSwitch();
+            document.getElementById('ar-title').textContent = b.nome;
+            document.getElementById('ar-desc').textContent = b.desc;
+            document.getElementById('ar-meta').textContent = b.meta;
+            document.getElementById('ar-card').style.display = 'block';
+            arTimer = 8.0;
+          }}};
+        }
+      }
+      return null;
+    }
+
     for (const item of collectibles) {
       if (!item.coletado && pState.pos.distanceTo(new THREE.Vector3(item.x, pState.pos.y, item.z)) < 2.6) {
         return { tipo: 'collectible', item };
@@ -3222,14 +3248,14 @@ function atualizarPlacar1v1() {
     if (Math.hypot(pState.pos.x - cafePos.x, pState.pos.z - cafePos.z) < 2.6 && pState.pos.y < 1.8) {
       return { tipo: 'coffee' };
     }
-    for (const t of clickableTotems) {
-      const td = t.userData.totem;
-      if (td && Math.hypot(pState.pos.x - td.x, pState.pos.z - td.z) < 2.5 && pState.pos.y < 1.8) {
-        return { tipo: 'totem', totem: td };
-      }
-    }
     if (Math.hypot(pState.pos.x - backdoorPos.x, pState.pos.z - backdoorPos.z) < 2.8 && pState.pos.y < 2.2) {
       return { tipo: 'totem', totem: backdoorAction };
+    }
+    for (const t of clickableTotems) {
+      const td = t.userData.totem;
+      if (td && td.id !== "saida_lab_asfalto" && !td.id.startsWith("lab_") && Math.hypot(pState.pos.x - td.x, pState.pos.z - td.z) < 2.5 && pState.pos.y < 1.8) {
+        return { tipo: 'totem', totem: td };
+      }
     }
     let melhor = null;
     let menorDist = 5.4;
@@ -3309,6 +3335,7 @@ function atualizarPlacar1v1() {
   }
 
   function getGroundY(x, z, curY) {
+    if (insideLabAsfalto) return 0.34;
     if (dentroBloco734(x, z) && curY >= 6.1) return 6.60;
     if (x >= 19.5 && x <= 34.5 && z >= 16.8 && z <= 22.8) return 0.42;
     return z >= 16.0 ? 0.20 : 0.10;
@@ -3397,7 +3424,7 @@ function atualizarPlacar1v1() {
         const r = 0.1 + 1.35 * sp.progress;
         sp.puddleMesh.scale.set(r / 0.1, 1, r / 0.1);
       }
-      if (Math.hypot(pState.pos.x - sp.x, pState.pos.z - sp.z) < 1.3 && pState.pos.y < 1.0) {
+      if (!insideLabAsfalto && Math.hypot(pState.pos.x - sp.x, pState.pos.z - sp.z) < 1.3 && pState.pos.y < 1.0) {
         aplicarDano(12, "Contato com asfalto CBUQ derramado nas janelas!");
         acionarVigilantes("Ocorrência de Asfalto nas Janelas");
       }
@@ -3416,7 +3443,7 @@ function atualizarPlacar1v1() {
       }
     }
 
-    const pedestreNaFaixa = (pState.pos.x >= 25.0 && pState.pos.x <= 29.0 && pState.pos.z <= 13.0 && pState.pos.y < 1.6);
+    const pedestreNaFaixa = (!insideLabAsfalto && pState.pos.x >= 25.0 && pState.pos.x <= 29.0 && pState.pos.z <= 13.0 && pState.pos.y < 1.6);
 
     animatedCars.forEach((car) => {
       let bloqueadoFaixa = false;
@@ -3432,16 +3459,18 @@ function atualizarPlacar1v1() {
       if (car.dirX < 0 && car.grp.position.x < 5.0) car.grp.position.x = 65.0;
       car.rodas.forEach(r => { r.rotation.x += car.dirX * velAtual * dt * 2.5; });
 
-      if (car.honkTimer > 0) car.honkTimer -= dt;
-      const dx = Math.abs(pState.pos.x - car.grp.position.x);
-      const dz = Math.abs(pState.pos.z - car.grp.position.z);
-      if (dx < 5.5 && dz < 2.2 && car.honkTimer <= 0 && pState.pos.y < 1.5) {
-        SoundEngine.playHonk();
-        car.honkTimer = 2.5;
-      }
-      if (dx < 2.35 && dz < 1.25 && pState.pos.y < 1.5) {
-        pState.pos.z = 14.5;
-        aplicarDano(45, `Atropelado pelo ${car.nome} na pista do CT!`, true);
+      if (!insideLabAsfalto) {
+        if (car.honkTimer > 0) car.honkTimer -= dt;
+        const dx = Math.abs(pState.pos.x - car.grp.position.x);
+        const dz = Math.abs(pState.pos.z - car.grp.position.z);
+        if (dx < 5.5 && dz < 2.2 && car.honkTimer <= 0 && pState.pos.y < 1.5) {
+          SoundEngine.playHonk();
+          car.honkTimer = 2.5;
+        }
+        if (dx < 2.35 && dz < 1.25 && pState.pos.y < 1.5) {
+          pState.pos.z = 14.5;
+          aplicarDano(45, `Atropelado pelo ${car.nome} na pista do CT!`, true);
+        }
       }
     });
 
@@ -3580,7 +3609,7 @@ function atualizarPlacar1v1() {
       const right = new THREE.Vector3(Math.cos(pState.camYaw), 0, -Math.sin(pState.camYaw));
       const moveVec = new THREE.Vector3().addScaledVector(fwd, moveF).addScaledVector(right, moveR);
 
-      const distEscada = Math.hypot(pState.pos.x - 59.35, pState.pos.z - 24.0);
+      const distEscada = !insideLabAsfalto ? Math.hypot(pState.pos.x - 59.35, pState.pos.z - 24.0) : 999;
       if (distEscada < 1.35 && (moveF > 0 || keys[' '])) {
         pState.onLadderAuto = true;
         isMoving = true;
@@ -3600,13 +3629,24 @@ function atualizarPlacar1v1() {
         if (isMoving) {
           moveVec.normalize();
           pState.yaw = Math.atan2(moveVec.x, moveVec.z);
-          const nextX = Math.max(3.0, Math.min(76.0, pState.pos.x + moveVec.x * speed * dt));
-          const nextZ = Math.max(3.0, Math.min(73.5, pState.pos.z + moveVec.z * speed * dt));
 
-          if (!(dentroBloco734(nextX, nextZ) && pState.pos.y < 6.1)) {
+          let nextX = pState.pos.x + moveVec.x * speed * dt;
+          let nextZ = pState.pos.z + moveVec.z * speed * dt;
+
+          if (insideLabAsfalto) {
+            nextX = Math.max(labX - 3.6, Math.min(labX + 3.6, nextX));
+            nextZ = Math.max(labZ - 6.0, Math.min(labZ + 5.6, nextZ));
             pState.pos.x = nextX;
             pState.pos.z = nextZ;
+          } else {
+            nextX = Math.max(3.0, Math.min(76.0, nextX));
+            nextZ = Math.max(3.0, Math.min(73.5, nextZ));
+            if (!(dentroBloco734(nextX, nextZ) && pState.pos.y < 6.1)) {
+              pState.pos.x = nextX;
+              pState.pos.z = nextZ;
+            }
           }
+
           if (pState.onGround) {
             stepAccumulator += speed * dt;
             if (stepAccumulator >= 2.2) {
@@ -3624,7 +3664,7 @@ function atualizarPlacar1v1() {
         }
 
         if (pState.pos.y <= groundY) {
-          if (pState.wasOnRoof && groundY < 1.5) {
+          if (!insideLabAsfalto && pState.wasOnRoof && groundY < 1.5) {
             const naFonte = (pState.pos.x >= 19.5 && pState.pos.x <= 34.5 && pState.pos.z >= 16.8 && pState.pos.z <= 22.8);
             const naArvore = arvoresCoords.some(a => Math.hypot(pState.pos.x - a.x, pState.pos.z - a.z) < 3.4) ||
                              (Math.hypot(pState.pos.x - 42.5, pState.pos.z - 17.5) < 3.0);
@@ -3645,7 +3685,7 @@ function atualizarPlacar1v1() {
           pState.pos.y = groundY;
           pState.velY = 0;
           pState.onGround = true;
-          pState.wasOnRoof = (groundY >= 6.4);
+          pState.wasOnRoof = (!insideLabAsfalto && groundY >= 6.4);
         }
       }
     }
@@ -3671,51 +3711,53 @@ function atualizarPlacar1v1() {
       player.bE.rotation.x *= 0.8;
       if (attackTimer <= 0) player.bD.rotation.x *= 0.8;
     }
-    // Física da Bola de Futebol (Campo em X=38.0, Z=66.5)
-    const distBolaPlayer = Math.hypot(pState.pos.x - bolaFutebol.position.x, pState.pos.z - bolaFutebol.position.z);
-    const chutandoAgora = (attackTimer > 0.25 && distBolaPlayer < 2.2) || (distBolaPlayer < 0.95 && pState.pos.y < 1.5);
-    if (chutandoAgora) {
-      const dirChute = new THREE.Vector3(
-        bolaFutebol.position.x - pState.pos.x,
-        0,
-        bolaFutebol.position.z - pState.pos.z
-      );
-      if (dirChute.lengthSq() < 0.001) dirChute.set(Math.sin(pState.yaw), 0, Math.cos(pState.yaw));
-      dirChute.normalize();
-      const forca = attackTimer > 0.25 ? 13.5 : 8.5;
-      bolaVel.x = dirChute.x * forca;
-      bolaVel.z = dirChute.z * forca;
-      bolaVel.y = attackTimer > 0.25 ? 4.8 : 2.2;
-      SoundEngine.playJump();
-    }
-    bolaVel.y -= 16.0 * dt;
-    bolaFutebol.position.x += bolaVel.x * dt;
-    bolaFutebol.position.y += bolaVel.y * dt;
-    bolaFutebol.position.z += bolaVel.z * dt;
-    bolaFutebol.rotation.x += bolaVel.z * dt * 2.2;
-    bolaFutebol.rotation.z -= bolaVel.x * dt * 2.2;
-    if (bolaFutebol.position.y <= 0.46) {
-      bolaFutebol.position.y = 0.46;
-      if (bolaVel.y < -1.5) bolaVel.y = -bolaVel.y * 0.55;
-      else bolaVel.y = 0;
-      bolaVel.x *= Math.pow(0.18, dt);
-      bolaVel.z *= Math.pow(0.18, dt);
-    }
-    // Limites do campo e checagem de gol
-    if (Math.abs(bolaFutebol.position.z - campoZ) > 4.6) {
-      bolaVel.z *= -0.7;
-      bolaFutebol.position.z = campoZ + Math.sign(bolaFutebol.position.z - campoZ) * 4.6;
-    }
-    if (Math.abs(bolaFutebol.position.x - campoX) > 7.1) {
-      if (Math.abs(bolaFutebol.position.z - campoZ) < 1.55 && bolaFutebol.position.y < 1.9) {
-        golsCampo++;
-        SoundEngine.playCollect();
-        mostrarAlerta(`⚽ GOOOL NO CAMPUS CT! Placar do campo: ${golsCampo} gol(s)!`, "alert-success", 2600, "futebol");
-        bolaFutebol.position.set(campoX, 0.46, campoZ);
-        bolaVel.set(0, 0, 0);
-      } else {
-        bolaVel.x *= -0.7;
-        bolaFutebol.position.x = campoX + Math.sign(bolaFutebol.position.x - campoX) * 7.1;
+
+    // Física da Bola de Futebol (Campo em X=38.0, Z=67.0)
+    if (!insideLabAsfalto) {
+      const distBolaPlayer = Math.hypot(pState.pos.x - bolaFutebol.position.x, pState.pos.z - bolaFutebol.position.z);
+      const chutandoAgora = (attackTimer > 0.25 && distBolaPlayer < 2.2) || (distBolaPlayer < 0.95 && pState.pos.y < 1.5);
+      if (chutandoAgora) {
+        const dirChute = new THREE.Vector3(
+          bolaFutebol.position.x - pState.pos.x,
+          0,
+          bolaFutebol.position.z - pState.pos.z
+        );
+        if (dirChute.lengthSq() < 0.001) dirChute.set(Math.sin(pState.yaw), 0, Math.cos(pState.yaw));
+        dirChute.normalize();
+        const forca = attackTimer > 0.25 ? 13.5 : 8.5;
+        bolaVel.x = dirChute.x * forca;
+        bolaVel.z = dirChute.z * forca;
+        bolaVel.y = attackTimer > 0.25 ? 4.8 : 2.2;
+        SoundEngine.playJump();
+      }
+      bolaVel.y -= 16.0 * dt;
+      bolaFutebol.position.x += bolaVel.x * dt;
+      bolaFutebol.position.y += bolaVel.y * dt;
+      bolaFutebol.position.z += bolaVel.z * dt;
+      bolaFutebol.rotation.x += bolaVel.z * dt * 2.2;
+      bolaFutebol.rotation.z -= bolaVel.x * dt * 2.2;
+      if (bolaFutebol.position.y <= 0.46) {
+        bolaFutebol.position.y = 0.46;
+        if (bolaVel.y < -1.5) bolaVel.y = -bolaVel.y * 0.55;
+        else bolaVel.y = 0;
+        bolaVel.x *= Math.pow(0.18, dt);
+        bolaVel.z *= Math.pow(0.18, dt);
+      }
+      if (Math.abs(bolaFutebol.position.z - campoZ) > 5.3) {
+        bolaVel.z *= -0.7;
+        bolaFutebol.position.z = campoZ + Math.sign(bolaFutebol.position.z - campoZ) * 5.3;
+      }
+      if (Math.abs(bolaFutebol.position.x - campoX) > 11.75) {
+        if (Math.abs(bolaFutebol.position.z - campoZ) < 1.55 && bolaFutebol.position.y < 1.9) {
+          golsCampo++;
+          SoundEngine.playCollect();
+          mostrarAlerta(`⚽ GOOOL NO CAMPUS CT! Placar do campo: ${golsCampo} gol(s)!`, "alert-success", 2600, "futebol");
+          bolaFutebol.position.set(campoX, 0.46, campoZ);
+          bolaVel.set(0, 0, 0);
+        } else {
+          bolaVel.x *= -0.7;
+          bolaFutebol.position.x = campoX + Math.sign(bolaFutebol.position.x - campoX) * 11.75;
+        }
       }
     }
 
@@ -3724,109 +3766,116 @@ function atualizarPlacar1v1() {
       player.bD.rotation.x = -Math.sin((1.0 - attackTimer / 0.36) * Math.PI) * 2.1;
     }
 
-    if (pState.pos.y >= 6.2) {
-      const distArco = Math.abs(Math.hypot(pState.pos.x - 37.0, pState.pos.z - 42.0) - 22.0);
-      const pertoBorda =
-        (pState.pos.x > 57.5) || (pState.pos.z < 21.4) || (pState.pos.z > 51.5) || (pState.pos.x < 16.5) ||
-        (pState.pos.x <= 37.2 && pState.pos.z <= 42.2 && distArco < 1.6);
-      if (pertoBorda) {
+    if (!insideLabAsfalto) {
+      if (pState.pos.y >= 6.2) {
+        const distArco = Math.abs(Math.hypot(pState.pos.x - 37.0, pState.pos.z - 42.0) - 22.0);
+        const pertoBorda =
+          (pState.pos.x > 57.5) || (pState.pos.z < 21.4) || (pState.pos.z > 51.5) || (pState.pos.x < 16.5) ||
+          (pState.pos.x <= 37.2 && pState.pos.z <= 42.2 && distArco < 1.6);
+        if (pertoBorda) {
+          SoundEngine.playIoT();
+          mostrarAlerta('📡 SENSOR IoT TELHADO: Risco de queda na beirada do prédio!', 'alert-iot', 2200, 'iot');
+        }
+      }
+
+      if (pState.pos.y < 1.5 && pState.pos.z < 12.8) {
         SoundEngine.playIoT();
-        mostrarAlerta('📡 SENSOR IoT TELHADO: Risco de queda na beirada do prédio!', 'alert-iot', 2200, 'iot');
+        mostrarAlerta('📡 ALERTA IoT VIÁRIO: Use a faixa de pedestres (X=27) para atravessar!', 'alert-iot', 2200, 'iot');
+        if (pState.pos.x >= 25.0 && pState.pos.x <= 29.0 && pState.pos.z <= 4.0) {
+          pState.crossedOut = true;
+          mostrarAlerta('🚸 Metade da travessia concluída — agora retorne pela faixa!', 'alert-info', 2200, 'info');
+        }
+      } else if (pState.crossedOut && pState.pos.z >= 13.2) {
+        pState.crossedOut = false;
+        pState.quests.travessia = true;
+        mostrarAlerta('✅ Mini-Quest Concluída: Travessia na faixa e retorno em segurança!', 'alert-success', 2800, 'success');
+        atualizarHUD();
       }
-    }
 
-    if (pState.pos.y < 1.5 && pState.pos.z < 12.8) {
-      SoundEngine.playIoT();
-      mostrarAlerta('📡 ALERTA IoT VIÁRIO: Use a faixa de pedestres (X=27) para atravessar!', 'alert-iot', 2200, 'iot');
-      if (pState.pos.x >= 25.0 && pState.pos.x <= 29.0 && pState.pos.z <= 4.0) {
-        pState.crossedOut = true;
-        mostrarAlerta('🚸 Metade da travessia concluída — agora retorne pela faixa!', 'alert-info', 2200, 'info');
-      }
-    } else if (pState.crossedOut && pState.pos.z >= 13.2) {
-      pState.crossedOut = false;
-      pState.quests.travessia = true;
-      mostrarAlerta('✅ Mini-Quest Concluída: Travessia na faixa e retorno em segurança!', 'alert-success', 2800, 'success');
-      atualizarHUD();
-    }
-
-    const naFonteAtual = (pState.pos.x >= 19.65 && pState.pos.x <= 34.35 && pState.pos.z >= 16.95 && pState.pos.z <= 22.65 && pState.pos.y < 1.2);
-    if (naFonteAtual) {
-      pState.fountainTimer += dt;
-      mostrarAlerta('⚠️ ÁREA RESTRITA: Não permaneça dentro da fonte!', 'alert-iot', 1800, 'iot');
-      if (pState.fountainTimer > 1.8) {
-        aplicarDano(10, 'Permanência não autorizada dentro da fonte!');
-        acionarVigilantes('Invasão da Fonte');
-      }
-    } else {
-      pState.fountainTimer = Math.max(0, pState.fountainTimer - dt);
-    }
-
-    if (Math.hypot(pState.pos.x - 15.0, pState.pos.z - 22.0) < 2.25 && pState.pos.y < 2.5) {
-      acionarVigilantes('Aproximação na Escultura Cinética');
-    }
-
-    if (pState.pos.x < 15.5 && pState.pos.z > 37.5 && pState.pos.y < 2.0) {
-      dispararJumpscare('🦉👁️👁️', 'SUSTO NO BECO ESCURO!', 'Você entrou no corredor sombrio da Ala Sul!');
-    }
-
-    const distCaoPlayer = Math.hypot(pState.pos.x - caoHome.x, pState.pos.z - caoHome.z);
-    if ((pState.pos.z > 53.2 && pState.pos.x > 22.0 && pState.pos.y < 2.0) || distCaoPlayer < 7.5) {
-      if (distCaoPlayer < 6.0 && pState.jumpscareCooldown <= 0) {
-        dispararJumpscare('🐕🔥', 'EMBOSCADA NOS FUNDOS DO BLOCO!', 'O Cachorro Guardião protege a área restrita atrás do Bloco 734!');
-      }
-      const dirCao = new THREE.Vector3(pState.pos.x - caoGroup.position.x, 0, pState.pos.z - caoGroup.position.z);
-      if (dirCao.length() > 0.1) {
-        dirCao.normalize();
-        caoGroup.position.addScaledVector(dirCao, 6.4 * dt);
-        caoGroup.rotation.y = Math.atan2(-dirCao.z, dirCao.x);
-      }
-      if (Math.sin(elapsed * 12) > 0.92) SoundEngine.playBark();
-      mostrarAlerta('🐕 ÁREA RESTRITA DOS FUNDOS! O Cachorro Guardião está avançando!', 'alert-danger', 2200, 'dog');
-      if (Math.hypot(pState.pos.x - caoGroup.position.x, pState.pos.z - caoGroup.position.z) < 1.3 && pState.pos.y < 1.4) {
-        aplicarDano(20, 'Mordida do Cachorro Guardião nos fundos do Bloco 734!', true);
-      }
-    } else {
-      const back = new THREE.Vector3().subVectors(caoHome, caoGroup.position);
-      if (back.length() > 0.2) {
-        back.normalize();
-        caoGroup.position.addScaledVector(back, 2.8 * dt);
-      }
-    }
-
-    const jogadorEscapouNoAlto = (pState.pos.y >= 2.2) || (pState.climbing !== null && pState.pos.y >= 2.0);
-    vigilantes.forEach((v) => {
-      if (v.alertado) {
-        if (jogadorEscapouNoAlto) {
-          v.alertado = false;
-          document.getElementById('vigilante-badge').textContent = '👮 Vigilância: Despistada (Alto)';
-          document.getElementById('vigilante-badge').style.color = '#4ade80';
-          mostrarAlerta('🧗 Você escapou do vigilante subindo para o alto!', 'alert-success', 2500, 'vigilante');
-        } else {
-          const dirV = new THREE.Vector3(pState.pos.x - v.avatar.grp.position.x, 0, pState.pos.z - v.avatar.grp.position.z);
-          const distV = dirV.length();
-          if (distV > 0.1) {
-            dirV.normalize();
-            v.avatar.grp.position.addScaledVector(dirV, 4.7 * dt);
-            v.avatar.grp.rotation.y = Math.atan2(dirV.x, dirV.z);
-            const sw = Math.sin(elapsed * 11) * 0.5;
-            v.avatar.pE.rotation.x = sw; v.avatar.pD.rotation.x = -sw;
-          }
-          if (distV < 1.15) {
-            v.alertado = false;
-            document.getElementById('vigilante-badge').textContent = '👮 Vigilância: Calma';
-            document.getElementById('vigilante-badge').style.color = '#93c5fd';
-            aplicarDano(20, 'Detido pelo Vigilante Patrimonial!', true);
-            pState.pos.set(24.0, 0.2, 15.2);
-          }
+      const naFonteAtual = (pState.pos.x >= 19.65 && pState.pos.x <= 34.35 && pState.pos.z >= 16.95 && pState.pos.z <= 22.65 && pState.pos.y < 1.2);
+      if (naFonteAtual) {
+        pState.fountainTimer += dt;
+        mostrarAlerta('⚠️ ÁREA RESTRITA: Não permaneça dentro da fonte!', 'alert-iot', 1800, 'iot');
+        if (pState.fountainTimer > 1.8) {
+          aplicarDano(10, 'Permanência não autorizada dentro da fonte!');
+          acionarVigilantes('Invasão da Fonte');
         }
       } else {
-        const backV = new THREE.Vector3().subVectors(v.home, v.avatar.grp.position);
-        if (backV.length() > 0.25) {
-          backV.normalize();
-          v.avatar.grp.position.addScaledVector(backV, 2.2 * dt);
+        pState.fountainTimer = Math.max(0, pState.fountainTimer - dt);
+      }
+
+      if (Math.hypot(pState.pos.x - 15.0, pState.pos.z - 22.0) < 2.25 && pState.pos.y < 2.5) {
+        acionarVigilantes('Aproximação na Escultura Cinética');
+      }
+
+      if (pState.pos.x < 15.5 && pState.pos.z > 37.5 && pState.pos.y < 2.0) {
+        dispararJumpscare('🦉👁️👁️', 'SUSTO NO BECO ESCURO!', 'Você entrou no corredor sombrio da Ala Sul!');
+      }
+
+      // Cachorro Guardião restrito à calçada dos fundos (nunca entra no campo de futebol Z > 59.5)
+      const distCaoPlayer = Math.hypot(pState.pos.x - caoHome.x, pState.pos.z - caoHome.z);
+      const naAreaDoCao = (pState.pos.z > 53.2 && pState.pos.z < 59.5 && pState.pos.x > 22.0 && pState.pos.y < 2.0);
+      if (naAreaDoCao || distCaoPlayer < 6.5) {
+        if (distCaoPlayer < 5.2 && pState.jumpscareCooldown <= 0) {
+          dispararJumpscare('🐕🔥', 'EMBOSCADA NOS FUNDOS DO BLOCO!', 'O Cachorro Guardião protege a calçada restrita atrás do Bloco 734!');
+        }
+        const alvoCaoX = pState.pos.x;
+        const alvoCaoZ = Math.min(58.8, Math.max(53.5, pState.pos.z));
+        const dirCao = new THREE.Vector3(alvoCaoX - caoGroup.position.x, 0, alvoCaoZ - caoGroup.position.z);
+        if (dirCao.length() > 0.1) {
+          dirCao.normalize();
+          caoGroup.position.addScaledVector(dirCao, 6.4 * dt);
+          caoGroup.position.z = Math.min(58.8, Math.max(53.5, caoGroup.position.z));
+          caoGroup.rotation.y = Math.atan2(-dirCao.z, dirCao.x);
+        }
+        if (Math.sin(elapsed * 12) > 0.92) SoundEngine.playBark();
+        mostrarAlerta('🐕 ÁREA RESTRITA DOS FUNDOS! O Cachorro Guardião está avançando!', 'alert-danger', 2200, 'dog');
+        if (Math.hypot(pState.pos.x - caoGroup.position.x, pState.pos.z - caoGroup.position.z) < 1.3 && pState.pos.y < 1.4) {
+          aplicarDano(20, 'Mordida do Cachorro Guardião nos fundos do Bloco 734!', true);
+        }
+      } else {
+        const back = new THREE.Vector3().subVectors(caoHome, caoGroup.position);
+        if (back.length() > 0.2) {
+          back.normalize();
+          caoGroup.position.addScaledVector(back, 2.8 * dt);
         }
       }
-    });
+
+      const jogadorEscapouNoAlto = (pState.pos.y >= 2.2) || (pState.climbing !== null && pState.pos.y >= 2.0);
+      vigilantes.forEach((v) => {
+        if (v.alertado) {
+          if (jogadorEscapouNoAlto) {
+            v.alertado = false;
+            document.getElementById('vigilante-badge').textContent = '👮 Vigilância: Despistada (Alto)';
+            document.getElementById('vigilante-badge').style.color = '#4ade80';
+            mostrarAlerta('🧗 Você escapou do vigilante subindo para o alto!', 'alert-success', 2500, 'vigilante');
+          } else {
+            const dirV = new THREE.Vector3(pState.pos.x - v.avatar.grp.position.x, 0, pState.pos.z - v.avatar.grp.position.z);
+            const distV = dirV.length();
+            if (distV > 0.1) {
+              dirV.normalize();
+              v.avatar.grp.position.addScaledVector(dirV, 4.7 * dt);
+              v.avatar.grp.rotation.y = Math.atan2(dirV.x, dirV.z);
+              const sw = Math.sin(elapsed * 11) * 0.5;
+              v.avatar.pE.rotation.x = sw; v.avatar.pD.rotation.x = -sw;
+            }
+            if (distV < 1.15) {
+              v.alertado = false;
+              document.getElementById('vigilante-badge').textContent = '👮 Vigilância: Calma';
+              document.getElementById('vigilante-badge').style.color = '#93c5fd';
+              aplicarDano(20, 'Detido pelo Vigilante Patrimonial!', true);
+              pState.pos.set(24.0, 0.2, 15.2);
+            }
+          }
+        } else {
+          const backV = new THREE.Vector3().subVectors(v.home, v.avatar.grp.position);
+          if (backV.length() > 0.25) {
+            backV.normalize();
+            v.avatar.grp.position.addScaledVector(backV, 2.2 * dt);
+          }
+        }
+      });
+    }
 
     const proxE = encontrarInteracaoE();
     const proxR = encontrarArvoreOuPosteProximo();
@@ -3875,6 +3924,8 @@ function atualizarPlacar1v1() {
     perspCamera.updateProjectionMatrix();
     orthoCamera.left = -frustumSize * asp * 0.5;
     orthoCamera.right = frustumSize * asp * 0.5;
+    orthoCamera.top = frustumSize * 0.5;
+    orthoCamera.bottom = -frustumSize * 0.5;
     orthoCamera.updateProjectionMatrix();
     renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
   });
@@ -3893,224 +3944,211 @@ function atualizarPlacar1v1() {
 
 
 # ==============================================================================
-# BARRA LATERAL — PARÂMETROS DO MOTOR RAY CASTING & CÂMERA (ATOS I–VIII)
+# BARRA LATERAL (CONTROLES DO MOTOR DE RAY CASTING & CÂMERA)
 # ==============================================================================
-renderer = st.session_state.renderer
-
 with st.sidebar:
-    st.header("🎛️ Painel de Controle — Bloco 734")
-    preset_key = st.selectbox(
-        "Preset de Câmera / Projeção",
-        options=list(renderer.presets.keys()),
-        format_func=lambda k: renderer.presets[k]["titulo"],
-        index=0,
+    st.markdown("## 🎛️ Controles Ray Casting (500×500)")
+    res_sel = st.selectbox(
+        "Resolução da grade (W × H)",
+        options=[500, 300, 180],
+        index=[500, 300, 180].index(st.session_state.resolucao),
+        help="500×500 gera o mosaico completo de 250.000 raios.",
     )
-    preset_base = renderer.presets[preset_key]
+    if res_sel != st.session_state.resolucao:
+        st.session_state.resolucao = res_sel
+        st.session_state.renderer = RenderizadorCT(largura=res_sel, altura=res_sel)
+        st.session_state.ultima_img_arr = None
 
-    col_res, col_turno = st.columns(2)
-    with col_res:
-        opcoes_res = [250, 350, 500, 600]
-        idx_res = opcoes_res.index(st.session_state.resolucao) if st.session_state.resolucao in opcoes_res else 2
-        nova_res = st.selectbox("Resolução (px)", options=opcoes_res, index=idx_res)
-        if nova_res != st.session_state.resolucao:
-            st.session_state.resolucao = nova_res
-            st.session_state.renderer = RenderizadorCT(largura=nova_res, altura=nova_res)
-            st.session_state.ultima_img_arr = None
-            st.session_state.ultimo_pick_info = None
-            st.rerun()
+    st.markdown("### 📷 Câmera Sintética & Projeção (M_wc)")
+    tipo_proj = st.selectbox(
+        "Tipo de Projeção",
+        options=["perspectiva", "ortografica", "isometrica", "obliqua"],
+        format_func=lambda x: {
+            "perspectiva": "Perspectiva (1/2/3 Pontos de Fuga)",
+            "ortografica": "Ortográfica (Sem perspectiva)",
+            "isometrica": "Isométrica (35.264° / 45°)",
+            "obliqua": "Oblíqua (Cavaleira / Cabinet)",
+        }[x],
+    )
 
-    with col_turno:
-        turno = st.radio("Turno", ["Dia", "Noite"], index=0)
-        modo_noite = turno == "Noite"
+    if tipo_proj == "perspectiva":
+        preset_vp = st.radio(
+            "Pontos de Fuga (Preset de Câmera)",
+            options=["2_pf", "1_pf", "3_pf", "custom"],
+            format_func=lambda x: {
+                "2_pf": "2 Pontos de Fuga (Fachada + Lateral)",
+                "1_pf": "1 Ponto de Fuga (Alinhado ao eixo Z)",
+                "3_pf": "3 Pontos de Fuga (Visada aérea/elevada)",
+                "custom": "Personalizado (Eye / At / FOV)",
+            }[x],
+            horizontal=False,
+        )
+        if preset_vp == "1_pf":
+            eye_padrao, at_padrao, fov_padrao = [27.0, 4.5, 4.0], [27.0, 3.2, 38.0], 56.0
+        elif preset_vp == "2_pf":
+            eye_padrao, at_padrao, fov_padrao = [10.0, 9.5, 11.0], [36.0, 3.2, 34.0], 58.0
+        elif preset_vp == "3_pf":
+            eye_padrao, at_padrao, fov_padrao = [8.0, 22.0, 7.0], [37.0, 2.5, 35.0], 56.0
+        else:
+            eye_padrao, at_padrao, fov_padrao = [10.0, 9.5, 11.0], [36.0, 3.2, 34.0], 58.0
 
-    st.subheader("🔦 Luzes & Efeitos Ópticos")
-    c1, c2 = st.columns(2)
-    with c1:
-        ativar_sol = st.checkbox("☀️ Sol Direcional", value=True)
-        ativar_sombras = st.checkbox("🌑 Sombras", value=True)
-        ativar_reflexos = st.checkbox("🪞 Reflexos", value=True)
-    with c2:
-        ativar_spots = st.checkbox("🔦 Holofotes/Spots", value=True)
-        ativar_caustics = st.checkbox("🌊 Cáusticas", value=True)
-        ssaa_2x = st.checkbox("✨ SSAA 2x", value=False)
+        c1, c2, c3 = st.columns(3)
+        eye_x = c1.number_input("Eye X", value=float(eye_padrao[0]), step=1.0)
+        eye_y = c2.number_input("Eye Y", value=float(eye_padrao[1]), step=1.0)
+        eye_z = c3.number_input("Eye Z", value=float(eye_padrao[2]), step=1.0)
 
-    with st.expander("📷 Ajuste Fino da Câmera (Eye, At, d, Janela)", expanded=False):
-        ex = st.number_input("Eye X", value=float(preset_base["eye"][0]), step=0.5)
-        ey = st.number_input("Eye Y", value=float(preset_base["eye"][1]), step=0.5)
-        ez = st.number_input("Eye Z", value=float(preset_base["eye"][2]), step=0.5)
+        a1, a2, a3 = st.columns(3)
+        at_x = a1.number_input("At X", value=float(at_padrao[0]), step=1.0)
+        at_y = a2.number_input("At Y", value=float(at_padrao[1]), step=1.0)
+        at_z = a3.number_input("At Z", value=float(at_padrao[2]), step=1.0)
+        fov_deg = st.slider("FOV Vertical (graus)", 30.0, 90.0, float(fov_padrao), 1.0)
+        ortho_scale = 28.0
+        oblique_angle = 45.0
+        oblique_scale = 0.5
+    else:
+        c1, c2, c3 = st.columns(3)
+        eye_x = c1.number_input("Eye X", value=10.0, step=1.0)
+        eye_y = c2.number_input("Eye Y", value=12.0, step=1.0)
+        eye_z = c3.number_input("Eye Z", value=10.0, step=1.0)
+        a1, a2, a3 = st.columns(3)
+        at_x = a1.number_input("At X", value=36.0, step=1.0)
+        at_y = a2.number_input("At Y", value=3.0, step=1.0)
+        at_z = a3.number_input("At Z", value=34.0, step=1.0)
+        fov_deg = 58.0
+        ortho_scale = st.slider("Escala Ortográfica / Isométrica", 12.0, 65.0, 32.0, 1.0)
+        if tipo_proj == "obliqua":
+            oblique_angle = st.slider("Ângulo Oblíquo (graus)", 0.0, 90.0, 45.0, 5.0)
+            oblique_scale = st.slider("Fator Oblíquo (0.5=Cabinet, 1.0=Cavaleira)", 0.2, 1.0, 0.5, 0.05)
+        else:
+            oblique_angle = 45.0
+            oblique_scale = 0.5
 
-        ax = st.number_input("At X", value=float(preset_base["at"][0]), step=0.5)
-        ay = st.number_input("At Y", value=float(preset_base["at"][1]), step=0.5)
-        az = st.number_input("At Z", value=float(preset_base["at"][2]), step=0.5)
+    st.markdown("### 💡 Iluminação & Efeitos Ópticos")
+    ativar_sol = st.checkbox("Sol Direcional (Luz Principal)", value=True)
+    ativar_spots = st.checkbox("Spots / Holofotes da Fachada & Escultura", value=True)
+    modo_noite = st.checkbox("Modo Noturno (Campus CT à Noite)", value=False)
+    ativar_sombras = st.checkbox("Sombras Duras (Ray Traced Shadows)", value=True)
+    profundidade_refl = st.slider("Reflexões Especulares (Recursão)", 0, 3, 2, 1)
 
-        d_focal = st.slider("Distância Focal (d)", 0.5, 4.0, float(preset_base["d"]), 0.05)
-        w_escala = st.slider("Escala da Janela (FOV)", 0.5, 2.0, 1.0, 0.05)
-
-    w0, w1, w2, w3 = preset_base["win"]
-    cfg_atual = {
-        "titulo": preset_base["titulo"],
-        "eye": [ex, ey, ez],
-        "at": [ax, ay, az],
-        "up": preset_base["up"],
-        "d": d_focal,
-        "win": (w0 * w_escala, w1 * w_escala, w2 * w_escala, w3 * w_escala),
-        "proj": preset_base["proj"],
-    }
-
-    btn_renderizar = st.button("🚀 Renderizar Cena (Ray Casting)", type="primary", width="stretch")
+    st.markdown("### 📡 Sensores IoT & Câmeras de Vigilância")
+    mostrar_iot = st.checkbox("Mostrar Sensores IoT (Telhado / Via / Fonte)", value=True)
+    mostrar_cams = st.checkbox("Mostrar Câmeras de Vigilância (CFTV)", value=True)
 
 
 # ==============================================================================
-# ABAS PRINCIPAIS DA APLICAÇÃO
+# ÁREA PRINCIPAL: ABAS INTERATIVAS
 # ==============================================================================
-st.title("🏛️ Bloco 734 (CT/UFC) — Motor Ray Casting & Campus 3D Interativo")
+st.markdown("# 🏛️ Bloco 734 (CT / UFC) — Computação Gráfica & Campus 3D")
+st.caption(
+    "Primeiro octante (X, Y, Z ≥ 0) • Ray Casting 500×500 com Picking O(1) + "
+    "Modo 3D WebGL (W/A/S/D, [E] Interagir, [R] Escalar, [F] Atacar, [P] Foto, [C] Dançar, [Q] Inventário & Quests)"
+)
 
-aba_webgl, aba_rc, aba_quests = st.tabs([
-    "🎮 Campus CT 3D Interativo (Inventário, Quests, IoT, Vigilância & Quiz Creto)",
-    "🖼️ Renderizador Ray Casting (Projeção Oblíqua, Picking & Alta Qualidade)",
-    "📜 Painel de Quests (Atos I–VIII) & Matrizes",
+tab_jogo, tab_rc, tab_sobre = st.tabs([
+    "🎮 Modo 3D Interativo (WebGL)",
+    "🔦 Ray Casting & Picking (500×500)",
+    "📐 Arquitetura & M_wc",
 ])
 
-
-# ------------------------------------------------------------------------------
-# ABA 1: MODO WEBGL / ESTILO ROBLOX COMPLETO & REFINADO
-# ------------------------------------------------------------------------------
-with aba_webgl:
-    components.html(
-        gerar_html_jogo_webgl(
-            modo_noite=modo_noite,
-            ativar_sol=ativar_sol,
-            ativar_spots=ativar_spots,
-        ),
-        height=735,
-        scrolling=False,
+with tab_jogo:
+    st.markdown(
+        "Use **W A S D / Setas** para caminhar, **arrastar o mouse** para girar a câmera 360°, "
+        "**[E]** para interagir (mesas, Prof. Creto, cafeteira, totens e RA), **[R]** para escalar árvores/postes, "
+        "**[F]** para atacar janelas, **[P]** para tirar foto e **[Q]** para abrir Inventário & Quests."
     )
-
-
-# ------------------------------------------------------------------------------
-# ABA 2: RENDERIZADOR RAY CASTING + PICKING COM BANNER NO TOPO
-# ------------------------------------------------------------------------------
-with aba_rc:
-    st.info(
-        "📐 **Dica para Apresentação:** Para demonstrar a **Projeção Oblíqua** ao professor, selecione o preset correspondente em **Preset de Câmera / Projeção** na barra lateral esquerda e clique em **Renderizar Cena (Ray Casting)**."
+    html_jogo = gerar_html_jogo_webgl(
+        modo_noite=modo_noite,
+        ativar_sol=ativar_sol,
+        ativar_spots=ativar_spots,
     )
+    components.html(html_jogo, height=740, scrolling=False)
 
-    if btn_renderizar or st.session_state.ultima_img_arr is None:
-        with st.spinner(f"Traçando raios analíticos em {renderer.W}×{renderer.H}px..."):
-            img_arr, legenda = renderer.renderizar_config(
-                cfg_atual,
-                modo_noite=modo_noite,
-                ativar_caustics=ativar_caustics,
-                ativar_reflexos=ativar_reflexos,
-                ativar_sombras=ativar_sombras,
-                ativar_sol=ativar_sol,
-                ativar_spots=ativar_spots,
-                ssaa=ssaa_2x,
-            )
-            st.session_state.ultima_img_arr = img_arr
-            st.session_state.ultima_legenda = legenda
-            st.session_state.ultimo_pick_info = None
-            st.session_state.ultima_coord_clicada = None
+with tab_rc:
+    col_render, col_info = st.columns([1.45, 1.0], gap="large")
+    with col_render:
+        btn_gerar = st.button("🚀 Renderizar Cena (Ray Casting)", type="primary", use_container_width=True)
+        eye_tuple = (float(eye_x), float(eye_y), float(eye_z))
+        at_tuple = (float(at_x), float(at_y), float(at_z))
 
-    img_uint8 = (np.clip(st.session_state.ultima_img_arr, 0.0, 1.0) * 255).astype(np.uint8)
-    pil_img = Image.fromarray(img_uint8)
+        if btn_gerar or st.session_state.ultima_img_arr is None:
+            with st.spinner(f"Traçando raios na grade {st.session_state.renderer.W}×{st.session_state.renderer.H}..."):
+                img_arr, legenda = st.session_state.renderer.renderizar(
+                    eye=eye_tuple,
+                    at=at_tuple,
+                    fov_deg=float(fov_deg),
+                    tipo_projecao=tipo_proj,
+                    ortho_scale=float(ortho_scale),
+                    oblique_angle_deg=float(oblique_angle),
+                    oblique_scale=float(oblique_scale),
+                    ativar_sol=ativar_sol,
+                    ativar_spots=ativar_spots,
+                    modo_noite=modo_noite,
+                    ativar_sombras=ativar_sombras,
+                    max_profundidade=int(profundidade_refl),
+                    mostrar_iot=mostrar_iot,
+                    mostrar_cams=mostrar_cams,
+                )
+                st.session_state.ultima_img_arr = img_arr
+                st.session_state.ultima_legenda = legenda
 
-    col_img, col_ctrl = st.columns([2.2, 1.0])
-
-    with col_img:
-        st.caption(
-            f"📌 **{st.session_state.ultima_legenda}** — Clique sobre qualquer ponto da imagem para inspecionar o objeto."
-        )
-
-        if st.session_state.ultimo_pick_info is not None:
-            px_c, py_c = st.session_state.ultima_coord_clicada or (None, None)
-            renderizar_banner_pick(st.session_state.ultimo_pick_info, px_c, py_c)
-
+        img_pil = Image.fromarray(st.session_state.ultima_img_arr)
         if TEM_IMG_COORDS:
-            coords = streamlit_image_coordinates(pil_img, key="rc_pick_canvas")
+            coords = streamlit_image_coordinates(img_pil, key="rc_canvas_coords")
             if coords is not None:
                 px, py = int(coords["x"]), int(coords["y"])
                 if st.session_state.ultima_coord_clicada != (px, py):
                     st.session_state.ultima_coord_clicada = (px, py)
-                    st.session_state.ultimo_pick_info = renderer.consultar_pick_buffer(px, py)
+                    st.session_state.ultimo_pick_info = st.session_state.renderer.pick_pixel(px, py)
         else:
-            st.image(pil_img, width="stretch")
+            st.image(img_pil, caption=st.session_state.ultima_legenda, use_container_width=True)
+            c_px, c_py, c_btn = st.columns([1, 1, 1.4])
+            px_in = c_px.number_input("Pixel X", 0, st.session_state.renderer.W - 1, st.session_state.renderer.W // 2)
+            py_in = c_py.number_input("Pixel Y", 0, st.session_state.renderer.H - 1, st.session_state.renderer.H // 2)
+            if c_btn.button("🎯 Inspecionar Pixel", use_container_width=True):
+                st.session_state.ultima_coord_clicada = (int(px_in), int(py_in))
+                st.session_state.ultimo_pick_info = st.session_state.renderer.pick_pixel(int(px_in), int(py_in))
 
-    with col_ctrl:
-        st.subheader("🎯 Inspetor de Pixel (Picking)")
-        st.write("Clique na imagem ao lado ou consulte manualmente uma coordenada `(X, Y)`:")
-        p_x = st.number_input("Pixel X", 0, renderer.W - 1, renderer.W // 2)
-        p_y = st.number_input("Pixel Y", 0, renderer.H - 1, renderer.H // 2)
-        if st.button("🔍 Inspecionar Coordenada (X, Y)", width="stretch"):
-            st.session_state.ultima_coord_clicada = (int(p_x), int(p_y))
-            st.session_state.ultimo_pick_info = renderer.consultar_pick_buffer(int(p_x), int(p_y))
+        if st.session_state.ultimo_pick_info is not None:
+            ux, uy = st.session_state.ultima_coord_clicada or (None, None)
+            renderizar_banner_pick(st.session_state.ultimo_pick_info, ux, uy)
 
-        st.divider()
-        buf_png = io.BytesIO()
-        pil_img.save(buf_png, format="PNG")
+        buf = io.BytesIO()
+        img_pil.save(buf, format="PNG")
         st.download_button(
-            label=f"⬇️ Baixar Imagem PNG ({renderer.W}×{renderer.H})",
-            data=buf_png.getvalue(),
-            file_name=f"bloco734_raycasting_{renderer.W}x{renderer.H}.png",
+            label="💾 Baixar Renderização PNG",
+            data=buf.getvalue(),
+            file_name=f"bloco734_{tipo_proj}_{st.session_state.resolucao}.png",
             mime="image/png",
-            width="stretch",
+            use_container_width=True,
         )
 
+    with col_info:
+        st.markdown("### 🔎 Inspeção de Objetos & Cena")
+        st.info(st.session_state.ultima_legenda or "Clique em 'Renderizar Cena' para gerar o mosaico.")
+        st.markdown(
+            """
+            - **Fachada Curva (Arco Circular):** 10 vãos envidraçados no arco do Bloco 734, com placa **734** no topo.
+            - **Escultura Cinética:** 5 quadros metálicos rotacionados e escalados na praça frontal.
+            - **Espelho d'Água & Sensores IoT:** Fonte retangular com spots submersos, sensores IoT e câmeras CFTV.
+            - **Clique direto na imagem** para consultar material, normal, distância e transformação do objeto atingido.
+            """
+        )
 
-# ------------------------------------------------------------------------------
-# ABA 3: PAINEL DE QUESTS (ATOS I–VIII) & AUDITORIA MATEMÁTICA
-# ------------------------------------------------------------------------------
-with aba_quests:
-    st.subheader("📊 Auditoria Automática — Quests da Apresentação Final (CG I)")
-    status_quests = renderer.obter_status_quests(
-        cfg_atual=cfg_atual,
-        resolucao=renderer.W,
-        ativar_sombras=ativar_sombras,
-        ativar_sol=ativar_sol,
-        ativar_spots=ativar_spots,
+with tab_sobre:
+    st.markdown("### 📐 Matriz de Câmera Sintética ($M_{wc}$) & Coordenadas Homogêneas")
+    M_wc = construir_Mwc(
+        eye=(float(eye_x), float(eye_y), float(eye_z)),
+        at=(float(at_x), float(at_y), float(at_z)),
     )
-
-    for ato_key, ato_data in status_quests.items():
-        with st.expander(ato_data["titulo"], expanded=True):
-            for desc_q, ok_q, tag_q in ato_data["items"]:
-                c_q1, c_q2 = st.columns([4.5, 1.0])
-                with c_q1:
-                    st.markdown(f"{'✅' if ok_q else '⚠️'} {desc_q}")
-                with c_q2:
-                    st.caption(f"**{tag_q}**")
-
-    st.subheader("🧮 Matriz de Transformação Mundo → Câmera ($M_{wc}$)")
-    M_wc_atual = construir_Mwc(cfg_atual["eye"], cfg_atual["at"], cfg_atual["up"])
-    st.code(np.array2string(M_wc_atual, precision=4, suppress_small=True))
-
-# ==============================================================================
-# CAIXA DE SUGESTÕES DOS JOGADORES (FEEDBACK DO BETA TEST)
-# ==============================================================================
-if "sugestoes_jogadores" not in st.session_state:
-    st.session_state.sugestoes_jogadores = [
-        {"autor": "Beta Test (10 anos)", "ideia": "Entrar no Laboratório de Asfalto do CT para ver peneiras e ensaios"},
-        {"autor": "Beta Test (10 anos)", "ideia": "Jogar bola em um Campo de Futebol no campus"},
-    ]
-
-with st.expander("💡 Caixa de Sugestões — Peça Novas Áreas, Itens ou Modos", expanded=False):
-    st.caption("Inspirado nas ideias espontâneas do beta test: diga o que você gostaria de ver no Bloco 734!")
-    c_sug1, c_sug2 = st.columns([1.2, 2.8])
-    with c_sug1:
-        autor_sug = st.text_input("Seu nome ou apelido", placeholder="Ex.: Lucas (10 anos)", key="input_autor_sug")
-    with c_sug2:
-        texto_sug = st.text_input("Sua sugestão para o jogo", placeholder="Ex.: Lab de Robótica, pista de skate, nova quest...", key="input_texto_sug")
-    if st.button("📨 Enviar Sugestão", key="btn_enviar_sug"):
-        if texto_sug.strip():
-            st.session_state.sugestoes_jogadores.insert(
-                0,
-                {
-                    "autor": autor_sug.strip() or "Jogador Anônimo",
-                    "ideia": texto_sug.strip(),
-                },
-            )
-            st.success("Sugestão registrada na sessão! Obrigado por ajudar a construir o jogo.")
-        else:
-            st.warning("Escreva uma sugestão antes de enviar.")
-
-    for item_sug in st.session_state.sugestoes_jogadores[:8]:
-        st.markdown(f"- **{item_sug['autor']}:** {item_sug['ideia']}")
+    st.latex(
+        r"\mathbf{z}_c = \frac{\mathbf{e} - \mathbf{a}}{\|\mathbf{e} - \mathbf{a}\|}, \quad "
+        r"\mathbf{x}_c = \frac{\mathbf{u} \times \mathbf{z}_c}{\|\mathbf{u} \times \mathbf{z}_c\|}, \quad "
+        r"\mathbf{y}_c = \mathbf{z}_c \times \mathbf{x}_c"
+    )
+    st.dataframe(np.round(M_wc, 4), use_container_width=True)
+    st.markdown(
+        """
+        - **Sistema de Coordenadas:** Primeiro octante ($X, Y, Z \ge 0$), com solo urbano em $Y = 0$ e piso da praça/bloco em $Y = 0{,}20\text{ m}$.
+        - **Sombras e Reflexões:** O traçador de raios avalia oclusão em direção às fontes de luz ativas e propaga raios secundários ponderados pela refletividade $R$.
+        """
+    )
