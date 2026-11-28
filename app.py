@@ -1845,6 +1845,146 @@ function atualizarPlacar1v1() {
     atualizarPlacar1v1();
   }
 
+    // ============================================================================
+  // SISTEMA DE RANKING ARCADE (local + opcional via API REST)
+  // ============================================================================
+  const RANKING_API_URL = ""; // Deixe vazio para salvar só no navegador (localStorage)
+
+  function montarResumoMissoes() {
+    const inv = collectibles.filter(c => c.coletado).length;
+    const fotos = pState.quests.fotos.size;
+    const creto = pState.quests.cretoAcertos;
+    const lab = pState.quests.labAsfaltoVisitado ? "Lab✔" : "Lab•";
+    const gols = (typeof golsCampo !== "undefined" && golsCampo > 0) ? `⚽${golsCampo}` : "⚽0";
+    return `Inv ${inv}/8 • 📸${fotos}/5 • Creto ${creto}/4 • ${lab} • ${gols}`;
+  }
+
+  function lerRankingLocal() {
+    try {
+      const raw = localStorage.getItem("bloco734_ranking_arcade_v1");
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function salvarRankingLocal(lista) {
+    try {
+      localStorage.setItem("bloco734_ranking_arcade_v1", JSON.stringify(lista.slice(0, 30)));
+    } catch (_) {}
+  }
+
+  function mesclarRankings(listaA, listaB) {
+    const mapa = new Map();
+    [...(listaA || []), ...(listaB || [])].forEach((item) => {
+      if (!item || !item.nome) return;
+      const chave = `${item.nome}_${item.score}_${item.tempo}_${item.criado_em || ""}`;
+      if (!mapa.has(chave)) mapa.set(chave, item);
+    });
+    return Array.from(mapa.values()).sort((a, b) => Number(b.score || 0) - Number(a.score || 0)).slice(0, 15);
+  }
+
+  async function carregarRankingArcade() {
+    let lista = lerRankingLocal();
+    if (RANKING_API_URL) {
+      try {
+        const resp = await fetch(RANKING_API_URL, { method: "GET" });
+        if (resp.ok) {
+          const dados = await resp.json();
+          if (Array.isArray(dados)) {
+            lista = mesclarRankings(lista, dados);
+            salvarRankingLocal(lista);
+          }
+        }
+      } catch (_) {}
+    }
+    return lista.sort((a, b) => Number(b.score || 0) - Number(a.score || 0)).slice(0, 15);
+  }
+
+  async function registrarNoRankingArcade(apelido, sufixoModal) {
+    const nomeLimpo = (apelido || "").trim().slice(0, 16) || "Jogador_CT";
+    const statusEl = document.getElementById(
+      sufixoModal === "go" ? "ranking-status-msg-go" : "ranking-status-msg"
+    );
+    const registro = {
+      nome: nomeLimpo,
+      avatar: (typeof selectedAvatar !== "undefined" && selectedAvatar) ? selectedAvatar.nome : "Estudante de Computação",
+      score: calcularScoreJogador(),
+      tempo: formatarTempo(sessionSeconds),
+      missoes: montarResumoMissoes(),
+      motivo: isDead ? "Game Over" : "Encerrou Sessão",
+      criado_em: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    };
+
+    const atual = lerRankingLocal();
+    atual.push(registro);
+    salvarRankingLocal(mesclarRankings(atual, []));
+
+    if (RANKING_API_URL) {
+      try {
+        const resp = await fetch(RANKING_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(registro)
+        });
+        if (statusEl) {
+          statusEl.textContent = resp.ok
+            ? `✅ "${nomeLimpo}" publicado no placar online!`
+            : `💾 Salvo localmente para "${nomeLimpo}" (servidor sem resposta).`;
+        }
+      } catch (_) {
+        if (statusEl) statusEl.textContent = `💾 Salvo localmente para "${nomeLimpo}".`;
+      }
+    } else if (statusEl) {
+      statusEl.textContent = `💾 Salvo localmente para "${nomeLimpo}".`;
+    }
+
+    await renderizarTabelaRanking(sufixoModal === "go" ? "ranking-list-go" : "ranking-list-summary");
+  }
+
+  async function renderizarTabelaRanking(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = `<div style="font-size:11.5px; color:#94a3b8;">Carregando placar...</div>`;
+    const top = await carregarRankingArcade();
+    if (!top.length) {
+      el.innerHTML = `<div style="font-size:12px; color:#94a3b8;">Nenhum registro ainda. Digite seu nome e salve sua pontuação!</div>`;
+      return;
+    }
+    el.innerHTML = top.map((r, i) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid rgba(148,163,184,0.18); font-size:12px;">
+        <div>
+          <b style="color:${i === 0 ? '#facc15' : '#38bdf8'};">#${i + 1} ${r.nome}</b>
+          <span style="color:#94a3b8;">(${r.avatar || 'Avatar'})</span>
+          <div style="font-size:11px; color:#cbd5e1;">${r.missoes || ''} • ${r.motivo || ''}</div>
+        </div>
+        <div style="text-align:right; white-space:nowrap;">
+          <b style="color:#4ade80; font-size:13px;">${r.score} pts</b>
+          <div style="font-size:10.5px; color:#94a3b8;">⏱️ ${r.tempo || '00:00'} • ${r.criado_em || ''}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // Handlers dos botões Salvar (um por modal)
+  const btnSaveSum = document.getElementById("btn-save-ranking");
+  if (btnSaveSum) {
+    btnSaveSum.addEventListener("click", async () => {
+      const inputNick = document.getElementById("arcade-nickname-input");
+      await registrarNoRankingArcade(inputNick ? inputNick.value : "", "sum");
+      SoundEngine.playCollect();
+    });
+  }
+
+  const btnSaveGo = document.getElementById("btn-save-ranking-go");
+  if (btnSaveGo) {
+    btnSaveGo.addEventListener("click", async () => {
+      const inputNick = document.getElementById("arcade-nickname-input-go");
+      await registrarNoRankingArcade(inputNick ? inputNick.value : "", "go");
+      SoundEngine.playCollect();
+    });
+  }
+
   function abrirResumoSessao() {
     const invCount = collectibles.filter(c => c.coletado).length;
     const miniDone = [
