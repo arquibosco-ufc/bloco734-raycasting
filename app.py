@@ -2459,103 +2459,165 @@ function atualizarPlacar1v1() {
     [cafePos.x, 1.0, cafePos.z], [1.1, 1.7, 1.0],
     { isCoffeeMachine: true }
   );
+  
+// ============================================================================
+  // 7B. LABORATÓRIO DE ASFALTO (ALINHADO), CALÇADA DO CÃO & CAMPO TOM SOBRE TOM
   // ============================================================================
-  // 7B. LABORATÓRIO DE ASFALTO DO CT (4 BANCADAS) & CAMPO DE FUTEBOL
-  // ============================================================================
-  const matGramaCampo = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+  const matGramaClara = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.88 });
+  const matGramaEscura = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.88 });
   const matLinhaCampo = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
   const matBancadaLab = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.3 });
   const matAcoLab = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
 
-  // Laboratório de Asfalto do CT (Ala Leste / Lateral: X = 62.5, Z = 36.0)
-  addBox(6.8, 0.14, 15.0, new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 }), 62.5, 0.17, 36.0, 0, false);
-  addBox(0.22, 3.8, 15.0, matAlvenaria, 65.8, 2.0, 36.0);
-  addBox(6.8, 0.18, 15.0, matMetalGalv, 62.5, 3.95, 36.0);
+  // Amplia calçada/piso para acomodar o Lab, a área dos fundos e o Campo ao fundo
+  addBox(82, 0.2, 66, matCalcada, 41, 0.10, 41.0, 0, false);
+
+  // Laboratório de Asfalto do CT (X = 62.5, Z = 36.0) — bancadas bem centralizadas e contidas
+  const labX = 62.5, labZ = 36.0;
+  addBox(7.2, 0.14, 15.6, new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 }), labX, 0.17, labZ, 0, false);
+  addBox(0.22, 3.8, 15.6, matAlvenaria, labX + 3.4, 2.0, labZ);
+  addBox(7.2, 3.8, 0.22, matAlvenaria, labX, 2.0, labZ - 7.7);
+  addBox(5.0, 3.8, 0.22, matAlvenaria, labX + 1.1, 2.0, labZ + 7.7);
+  addBox(7.2, 0.18, 15.6, matMetalGalv, labX, 3.95, labZ);
+
   const placaLab = criarPlacaFlutuante("🧪 LAB. DE ASFALTO • CT/UFC", "#0f172a", "#38bdf8", 4.2, 0.75);
-  placaLab.position.set(62.2, 4.55, 36.0);
+  placaLab.position.set(labX, 4.55, labZ);
   scene.add(placaLab);
 
   const bancadasAsfalto = [
     {
       id: "lab_agregados",
       nome: "Bancada 1: Agregados e Preparação de Amostras",
-      x: 61.2, z: 30.2,
+      x: labX - 0.6, z: labZ - 5.4,
       desc: "Peneiras granulométricas (aço inox, latão, nylon), agitador mecânico/elétrico, repartidor de amostras (quarteador/Jones), balanças, estufas/chapas aquecedoras, equivalente de areia e massa específica.",
       meta: "Agregados • Granulometria & Amostragem [E]"
     },
     {
       id: "lab_ligantes",
       nome: "Bancada 2: Ligantes Asfálticos (CAP e Emulsões)",
-      x: 61.2, z: 34.0,
+      x: labX - 0.6, z: labZ - 1.8,
       desc: "Viscosímetros (rotacional, Saybolt Furol, capilares) e banhos, penetrômetro, ponto de fulgor e anel e bola, estufas de envelhecimento (RTFOT), ductilômetro, reômetro de cisalhamento dinâmico (DSR) e alambiques.",
       meta: "CAP & Emulsões • Reologia e Envelhecimento [E]"
     },
     {
       id: "lab_misturas",
       nome: "Bancada 3: Misturas Asfálticas e Dosagem",
-      x: 61.2, z: 37.8,
+      x: labX - 0.6, z: labZ + 1.8,
       desc: "Misturador automático/planetário, compactador Marshall, giratório Superpave, de placas/prismas, prensa Marshall, ensaio Rice, extratores de betume (rotarex, refluxo, soxhlet), bombas de vácuo e ensaios mecânicos (tração indireta, triaxial dinâmico, simulador de tráfego / roda carregada).",
       meta: "Dosagem & Desempenho Mecânico [E]"
     },
     {
       id: "lab_seguranca",
       nome: "Bancada 4: Utensílios, Medição e Segurança",
-      x: 61.2, z: 41.6,
+      x: labX - 0.6, z: labZ + 5.4,
       desc: "Termômetros, paquímetros, extensômetros, relógios comparadores, recipientes/bandejas/espátulas/cálices/solventes/óleos e segurança: coifa de exaustão, lava-olhos, luvas térmicas e aventais.",
       meta: "Metrologia & EPIs de Laboratório [E]"
     }
   ];
 
   bancadasAsfalto.forEach((b, idx) => {
-    addBox(1.8, 0.92, 2.5, matBancadaLab, b.x, 0.65, b.z);
-    addBox(1.86, 0.08, 2.56, matAcoLab, b.x, 1.14, b.z);
-    // Equipamentos estilizados sobre cada bancada
+    addBox(1.7, 0.92, 2.3, matBancadaLab, b.x, 0.65, b.z);
+    addBox(1.76, 0.08, 2.36, matAcoLab, b.x, 1.14, b.z);
     const eq1 = new THREE.Mesh(
-      idx === 1 ? new THREE.CylinderGeometry(0.28, 0.28, 0.55, 16) : new THREE.BoxGeometry(0.55, 0.45, 0.55),
+      idx === 1 ? new THREE.CylinderGeometry(0.26, 0.26, 0.50, 16) : new THREE.BoxGeometry(0.50, 0.42, 0.50),
       idx === 2 ? matSolar : matAcoLab
     );
-    eq1.position.set(b.x - 0.25, 1.40, b.z - 0.45);
+    eq1.position.set(b.x - 0.22, 1.38, b.z - 0.40);
     eq1.castShadow = true;
     scene.add(eq1);
 
-    const eq2 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.42, 14), matMadeira);
-    eq2.position.set(b.x + 0.25, 1.36, b.z + 0.45);
+    const eq2 = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.38, 14), matMadeira);
+    eq2.position.set(b.x + 0.22, 1.35, b.z + 0.40);
     eq2.castShadow = true;
     scene.add(eq2);
 
-    const totemB = { id: b.id, titulo: b.nome, x: b.x, z: b.z, acaoFn: () => {
-      SoundEngine.playSwitch();
-      document.getElementById('ar-title').textContent = b.nome;
-      document.getElementById('ar-desc').textContent = b.desc;
-      document.getElementById('ar-meta').textContent = b.meta;
-      document.getElementById('ar-card').style.display = 'block';
-      arTimer = 8.0;
-    }};
+    const totemB = {
+      id: b.id, titulo: b.nome, x: b.x, z: b.z,
+      acaoFn: () => {
+        SoundEngine.playSwitch();
+        document.getElementById('ar-title').textContent = b.nome;
+        document.getElementById('ar-desc').textContent = b.desc;
+        document.getElementById('ar-meta').textContent = b.meta;
+        document.getElementById('ar-card').style.display = 'block';
+        arTimer = 8.0;
+      }
+    };
     eq1.userData.totem = totemB;
     eq2.userData.totem = totemB;
     clickableTotems.push(eq1, eq2);
-
-    registrarAR(b.nome, "LABORATÓRIO DE ASFALTO • CT", b.desc, b.meta, [b.x, 1.2, b.z], [2.1, 1.8, 2.7], { totem: totemB });
+    registrarAR(b.nome, "LABORATÓRIO DE ASFALTO • CT", b.desc, b.meta, [b.x, 1.2, b.z], [2.0, 1.8, 2.5], { totem: totemB });
   });
 
-  // Campo de Futebol do Campus (Área Sul/Oeste: X = 12.0..28.0, Z = 44.0..57.5)
-  const campoX = 19.5, campoZ = 50.5;
-  addBox(15.0, 0.08, 10.0, matGramaCampo, campoX, 0.14, campoZ, 0, false);
-  // Linhas do campo e traves
-  addBox(14.2, 0.03, 0.14, matLinhaCampo, campoX, 0.19, campoZ - 4.6, 0, false);
-  addBox(14.2, 0.03, 0.14, matLinhaCampo, campoX, 0.19, campoZ + 4.6, 0, false);
-  addBox(0.14, 0.03, 9.2, matLinhaCampo, campoX - 7.1, 0.19, campoZ, 0, false);
-  addBox(0.14, 0.03, 9.2, matLinhaCampo, campoX + 7.1, 0.19, campoZ, 0, false);
-  addBox(0.14, 0.03, 9.2, matLinhaCampo, campoX, 0.19, campoZ, 0, false);
+  // Backdoor nos fundos (na transição da calçada protegida pelo cachorro -> Lab de Asfalto)
+  const backdoorPos = new THREE.Vector3(60.2, 0.2, 54.0);
+  const backdoorMesh = addBox(0.24, 2.3, 1.35, new THREE.MeshStandardMaterial({
+    color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.55, roughness: 0.4
+  }), backdoorPos.x, 1.35, backdoorPos.z);
+  const placaBackdoor = criarPlacaFlutuante("🚪 BACKDOOR LAB ASFALTO [E]", "#7f1d1d", "#fca5a5", 3.5, 0.62);
+  placaBackdoor.position.set(backdoorPos.x, 2.85, backdoorPos.z);
+  scene.add(placaBackdoor);
 
-  [-7.1, 7.1].forEach((gx) => {
-    addBox(0.12, 1.8, 0.12, matLinhaCampo, campoX + gx, 1.05, campoZ - 1.5);
-    addBox(0.12, 1.8, 0.12, matLinhaCampo, campoX + gx, 1.05, campoZ + 1.5);
-    addBox(0.12, 0.12, 3.12, matLinhaCampo, campoX + gx, 1.95, campoZ);
+  const backdoorAction = {
+    id: "backdoor_lab_asfalto",
+    titulo: "Backdoor Secreta — Laboratório de Asfalto",
+    x: backdoorPos.x, z: backdoorPos.z,
+    acaoFn: () => {
+      SoundEngine.playSwitch();
+      pState.pos.set(61.8, 0.2, 41.0);
+      pState.quests.labAsfaltoVisitado = true;
+      mostrarAlerta("🚪 Você entrou pela BACKDOOR no Laboratório de Asfalto do CT!", "alert-success", 3000, "lab");
+      atualizarHUD();
+    }
+  };
+  backdoorMesh.userData.totem = backdoorAction;
+  clickableTotems.push(backdoorMesh);
+  registrarAR(
+    "Backdoor do Laboratório de Asfalto (Fundos)",
+    "ATALHO SECRETO • ÁREA DO CÃO DE GUARDA",
+    "Porta nos fundos perto da área do cachorro. Pressione [E] para entrar direto no Laboratório de Asfalto!",
+    "Porta Emissiva • Teleporte Interno para o Lab [E]",
+    [backdoorPos.x, 1.3, backdoorPos.z], [1.2, 2.4, 1.6],
+    { totem: backdoorAction }
+  );
+
+  // Campo de Futebol ao Fundo (separado da calçada do cachorro por Z = 59.5..61.5)
+  const campoX = 38.0, campoZ = 66.5;
+  const campoW = 22.0, campoD = 11.0;
+  const numFaixas = 8;
+  const faixaW = campoW / numFaixas;
+  for (let i = 0; i < numFaixas; i++) {
+    const fx = campoX - campoW * 0.5 + faixaW * (i + 0.5);
+    addBox(faixaW + 0.02, 0.08, campoD, i % 2 === 0 ? matGramaClara : matGramaEscura, fx, 0.14, campoZ, 0, false);
+  }
+
+  // Linhas brancas demarcadoras do campo (laterais, fundo, meio-campo, círculo e grandes áreas)
+  addBox(campoW, 0.03, 0.16, matLinhaCampo, campoX, 0.19, campoZ - campoD * 0.5 + 0.2, 0, false);
+  addBox(campoW, 0.03, 0.16, matLinhaCampo, campoX, 0.19, campoZ + campoD * 0.5 - 0.2, 0, false);
+  addBox(0.16, 0.03, campoD - 0.4, matLinhaCampo, campoX - campoW * 0.5 + 0.2, 0.19, campoZ, 0, false);
+  addBox(0.16, 0.03, campoD - 0.4, matLinhaCampo, campoX + campoW * 0.5 - 0.2, 0.19, campoZ, 0, false);
+  addBox(0.16, 0.03, campoD - 0.4, matLinhaCampo, campoX, 0.19, campoZ, 0, false);
+
+  const circuloCentro = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.72, 32), matLinhaCampo);
+  circuloCentro.rotation.x = -Math.PI / 2;
+  circuloCentro.position.set(campoX, 0.195, campoZ);
+  scene.add(circuloCentro);
+
+  // Grandes áreas (esquerda e direita)
+  [-1, 1].forEach((lado) => {
+    const gx = campoX + lado * (campoW * 0.5 - 1.8);
+    addBox(3.4, 0.03, 0.14, matLinhaCampo, gx, 0.19, campoZ - 2.3, 0, false);
+    addBox(3.4, 0.03, 0.14, matLinhaCampo, gx, 0.19, campoZ + 2.3, 0, false);
+    addBox(0.14, 0.03, 4.74, matLinhaCampo, campoX + lado * (campoW * 0.5 - 3.5), 0.19, campoZ, 0, false);
+
+    // Traves
+    const posteX = campoX + lado * (campoW * 0.5 - 0.25);
+    addBox(0.12, 1.85, 0.12, matLinhaCampo, posteX, 1.08, campoZ - 1.5);
+    addBox(0.12, 1.85, 0.12, matLinhaCampo, posteX, 1.08, campoZ + 1.5);
+    addBox(0.12, 0.12, 3.12, matLinhaCampo, posteX, 2.0, campoZ);
   });
 
-  const placaCampo = criarPlacaFlutuante("⚽ CAMPO DE FUTEBOL • CT", "#14532d", "#86efac", 3.6, 0.65);
-  placaCampo.position.set(campoX, 2.7, campoZ - 5.2);
+  const placaCampo = criarPlacaFlutuante("⚽ CAMPO DE FUTEBOL • CT", "#14532d", "#86efac", 3.8, 0.65);
+  placaCampo.position.set(campoX, 2.7, campoZ - campoD * 0.5 - 0.6);
   scene.add(placaCampo);
 
   const bolaFutebol = new THREE.Mesh(
@@ -2567,6 +2629,9 @@ function atualizarPlacar1v1() {
   scene.add(bolaFutebol);
   const bolaVel = new THREE.Vector3(0, 0, 0);
   let golsCampo = 0;
+
+
+  
   // ============================================================================
   // 8. JOGADOR ARTICULADO, LANTERNA, MINI-QUESTS, VIGILANTES & MODO FOTO
   // ============================================================================
@@ -3467,8 +3532,8 @@ function atualizarPlacar1v1() {
         if (isMoving) {
           moveVec.normalize();
           pState.yaw = Math.atan2(moveVec.x, moveVec.z);
-          const nextX = Math.max(3.0, Math.min(66.0, pState.pos.x + moveVec.x * speed * dt));
-          const nextZ = Math.max(3.0, Math.min(58.5, pState.pos.z + moveVec.z * speed * dt));
+          const nextX = Math.max(3.0, Math.min(76.0, pState.pos.x + moveVec.x * speed * dt));
+          const nextZ = Math.max(3.0, Math.min(73.5, pState.pos.z + moveVec.z * speed * dt));
 
           if (!(dentroBloco734(nextX, nextZ) && pState.pos.y < 6.1)) {
             pState.pos.x = nextX;
@@ -3538,7 +3603,7 @@ function atualizarPlacar1v1() {
       player.bE.rotation.x *= 0.8;
       if (attackTimer <= 0) player.bD.rotation.x *= 0.8;
     }
-    // Física da Bola de Futebol (Campo em X=19.5, Z=50.5)
+    // Física da Bola de Futebol (Campo em X=38.0, Z=66.5)
     const distBolaPlayer = Math.hypot(pState.pos.x - bolaFutebol.position.x, pState.pos.z - bolaFutebol.position.z);
     const chutandoAgora = (attackTimer > 0.25 && distBolaPlayer < 2.2) || (distBolaPlayer < 0.95 && pState.pos.y < 1.5);
     if (chutandoAgora) {
