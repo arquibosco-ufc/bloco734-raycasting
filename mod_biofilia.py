@@ -431,8 +431,71 @@ def get_js_biofilia() -> str:
         });
 
         // ==========================================
-        // 7. BEBEDOUROS, CAFÉ EXPRESSO & IRRIGAÇÃO DO CAMPO
+        // 7. BEBEDOUROS DETALHADOS, CAFÉ EXPRESSO & IRRIGAÇÃO DO CAMPO
         // ==========================================
+        function playDrinkSound() {
+            bioAudio.ensure();
+            [0, 0.28, 0.56].forEach((offset) => {
+                const now = bioAudio.ctx.currentTime + offset;
+                const osc = bioAudio.ctx.createOscillator();
+                const gain = bioAudio.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(640, now + 0.16);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+                osc.connect(gain);
+                gain.connect(bioAudio.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            });
+        }
+
+        function createWaterFountain(x, z, labelText) {
+            const grp = new THREE.Group();
+            grp.position.set(x, FLOOR_Y, z);
+
+            // Corpo inox do bebedouro
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(0.58, 1.05, 0.52),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 })
+            );
+            body.position.y = 0.525;
+            body.castShadow = true;
+
+            // Cuba superior e torneira cromada
+            const basin = new THREE.Mesh(
+                new THREE.BoxGeometry(0.52, 0.08, 0.46),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2 })
+            );
+            basin.position.y = 1.07;
+
+            const spout = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9 })
+            );
+            spout.position.set(0.14, 1.16, 0);
+            spout.rotation.z = 0.45;
+
+            grp.add(body, basin, spout);
+            scene.add(grp);
+
+            bioInteractables.push({
+                getPos: () => grp.position,
+                radius: 2.2,
+                label: labelText,
+                action: () => {
+                    bottleWater = 100;
+                    moodText = 'Hidratado 💧';
+                    playDrinkSound();
+                    spawnParticles(grp.position.clone().add(new THREE.Vector3(0, 1.15, 0)), 0x38bdf8, 14, 1.6);
+                    startCutscene('drink_water', 1.8, grp.position);
+                    updateStatusBadge('💧 Você bebeu água gelada e encheu sua garrafinha (100%)!');
+                }
+            });
+        }
+
         function createDispenser(x, z, colorHex, labelText, onUse) {
             const box = new THREE.Mesh(
                 new THREE.BoxGeometry(0.7, 1.35, 0.65),
@@ -451,38 +514,17 @@ def get_js_biofilia() -> str:
         }
 
         // Bebedouro ao lado oeste do Campo de Futebol (X = 24.5, Z = 63.0)
-        createDispenser(24.5, 63.0, 0x38bdf8, '[E] Beber água / Encher garrafinha', () => {
-            bottleWater = 100;
-            bioAudio.playSplash();
-            updateStatusBadge('💧 Você bebeu água gelada e encheu sua garrafinha (100%)!');
-        });
+        createWaterFountain(24.5, 63.0, '[E] Beber água no bebedouro / Encher garrafinha');
 
-        // Estação de Hidratação e Café próxima ao RU (X = 61.0, Z = 43.5)
+        // Estação próxima ao RU (X = 61.0..63.8, Z = 43.5)
         createDispenser(61.0, 43.5, 0xcbd5e1, '[E] Lavar as mãos na pia externa', () => {
             bioAudio.playSplash();
             updateStatusBadge('🧼 Mãos higienizadas!');
         });
-        createDispenser(62.4, 43.5, 0x38bdf8, '[E] Bebedouro (Encher garrafinha)', () => {
-            bottleWater = 100;
-            updateStatusBadge('💧 Garrafinha cheia (100%)!');
-        });
+        createWaterFountain(62.4, 43.5, '[E] Bebedouro (Beber água e encher garrafa)');
         createDispenser(63.8, 43.5, 0x451a03, '[E] Tomar café na máquina externa', () => {
             moodText = 'Cafeinado ⚡';
             updateStatusBadge('☕ Café expresso tomado! Energia no máximo.');
-        });
-
-        // Painel de Irrigação do Campo de Futebol (Lado Leste do Campo: X = 51.5, Z = 63.0)
-        let fieldSprinklersOn = false;
-        const sprinklerHeads = [
-            new THREE.Vector3(31.0, FLOOR_Y + 0.15, 59.5), new THREE.Vector3(45.0, FLOOR_Y + 0.15, 59.5),
-            new THREE.Vector3(31.0, FLOOR_Y + 0.15, 66.5), new THREE.Vector3(45.0, FLOOR_Y + 0.15, 66.5)
-        ];
-        createDispenser(51.5, 63.0, 0x16a34a, '[E] Ligar/Desligar Irrigação do Gramado', () => {
-            fieldSprinklersOn = !fieldSprinklersOn;
-            bioAudio.toggleSprinklerSound(fieldSprinklersOn);
-            updateStatusBadge(fieldSprinklersOn
-                ? '🚿 Aspersores do campo LIGADOS (ts-ts-ts)!'
-                : '🚿 Aspersores do campo DESLIGADOS.');
         });
 
         // ==========================================
@@ -609,6 +651,10 @@ def get_js_biofilia() -> str:
                     const curY = FLOOR_Y + Math.abs(Math.sin(progress * Math.PI * 3)) * 1.05;
                     setPlayerCoords(SCULP_X, curY, curZ);
                     if (pState) pState.yaw = 0;
+                } else if (cutscene.type === 'drink_water') {
+                    const ang = Math.atan2(cutscene.target.x - pPos.x, cutscene.target.z - pPos.z);
+                    if (pState) pState.yaw = ang;
+                    player.rotation.x = 0.35; // Inclina o tronco sobre o bico do bebedouro                    
                 } else if (cutscene.type === 'pet_cat' || cutscene.type === 'wash_face') {
                     setPlayerCoords(pPos.x, FLOOR_Y - 0.25, pPos.z);
                 } else if (cutscene.type === 'hug_friend' || cutscene.type === 'hug_tree') {
