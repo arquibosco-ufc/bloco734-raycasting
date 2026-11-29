@@ -8,6 +8,7 @@ from motor_ct import RenderizadorCT, construir_Mwc
 from mod_praca import get_js_praca
 from mod_biofilia import get_js_biofilia
 from mod_estadio import get_js_estadio, render_arena_campus
+from mod_camera_mobile import get_js_camera_mobile
 
 try:
     from streamlit_image_coordinates import streamlit_image_coordinates
@@ -845,6 +846,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+f"<script>\n{get_js_camera_mobile()}\n</script>"
 <script>
 (function() {
   const MODO_NOITE = __MODO_NOITE__;
