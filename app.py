@@ -2907,13 +2907,7 @@ Obrigado por jogar!`
   let golsCampo = 0;
   let golsCpuCampo = 0;
 
-  // Adversário CPU no Campo de Futebol (1v1)
-  const cpuFutebolHome = new THREE.Vector3(campoX + 4.5, 0.2, campoZ);
-  const cpuFutebol = criarAvatarRoblox(cpuFutebolHome.x, cpuFutebolHome.y, cpuFutebolHome.z, -90, 0xdc2626, 0xfdba74, 0x0f172a, 1.0);
-  const placaCpuFut = criarPlacaFlutuante("⚽ RIVAL CPU • 1v1 FUTEBOL", "#7f1d1d", "#fca5a5", 3.6, 0.62);
-  placaCpuFut.position.set(cpuFutebolHome.x, 2.55, cpuFutebolHome.z);
-  scene.add(placaCpuFut);
-  let cpuKickCooldown = 0;
+  
 
   // ============================================================================
   // 8. JOGADOR ARTICULADO, LANTERNA, MINI-QUESTS, VIGILANTES & MODO FOTO
