@@ -1978,9 +1978,6 @@ class RenderizadorCT:
             "transformacao": prim.transformacao_txt,
             "descricao": prim.descricao,
         }
-
-
-
         def renderizar(
         self,
         eye=None,
@@ -1998,12 +1995,11 @@ class RenderizadorCT:
         mostrar_iot=True,
         mostrar_cams=True,
         ssaa=False,
-        target=None,      # compatibilidade com app que usa target= em vez de at=
-        up=None,          # compatibilidade opcional
-        **kwargs,         # ignora kwargs desconhecidos (evita TypeError no deploy)
+        target=None,
+        up=None,
+        **kwargs,
     ):
         """Adaptador chamado a partir do app.py."""
-        # Se o app passou target= em vez de at=, respeita.
         if at is None and target is not None:
             at = target
         if eye is None or at is None:
@@ -2015,7 +2011,7 @@ class RenderizadorCT:
             "ortografica": "ortografica",
             "oblíqua": "obliqua",
             "obliqua": "obliqua",
-            "isometrica": "ortografica",   # <- mapeia isométrica para ortográfica
+            "isometrica": "ortografica",
             "isométrica": "ortografica",
             "isometric": "ortografica",
         }
