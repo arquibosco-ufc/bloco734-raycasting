@@ -525,6 +525,19 @@ def get_js_biofilia() -> str:
         createDispenser(63.8, 43.5, 0x451a03, '[E] Tomar café na máquina externa', () => {
             moodText = 'Cafeinado ⚡';
             updateStatusBadge('☕ Café expresso tomado! Energia no máximo.');
+        });  
+        // Painel de Irrigação do Campo de Futebol (Lado Leste do Campo: X = 51.5, Z = 63.0)
+        let fieldSprinklersOn = false;
+        const sprinklerHeads = [
+            new THREE.Vector3(31.0, FLOOR_Y + 0.15, 59.5), new THREE.Vector3(45.0, FLOOR_Y + 0.15, 59.5),
+            new THREE.Vector3(31.0, FLOOR_Y + 0.15, 66.5), new THREE.Vector3(45.0, FLOOR_Y + 0.15, 66.5)
+        ];
+        createDispenser(51.5, 63.0, 0x16a34a, '[E] Ligar/Desligar Irrigação do Gramado', () => {
+            fieldSprinklersOn = !fieldSprinklersOn;
+            bioAudio.toggleSprinklerSound(fieldSprinklersOn);
+            updateStatusBadge(fieldSprinklersOn
+                ? '🚿 Aspersores do campo LIGADOS (ts-ts-ts)!'
+                : '🚿 Aspersores do campo DESLIGADOS.');
         });
 
         // ==========================================
