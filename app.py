@@ -5,6 +5,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from motor_ct import RenderizadorCT, construir_Mwc
+from mod_praca import get_js_praca
+from mod_biofilia import get_js_biofilia
 
 try:
     from streamlit_image_coordinates import streamlit_image_coordinates
@@ -3354,6 +3356,12 @@ Obrigado por jogar!`
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
       e.preventDefault();
     }
+      // Hooks de teclado dos plugins (retornar true "consome" a tecla)
+      if (window.CAMPUS && window.CAMPUS.hooks && window.CAMPUS.hooks.onKeyDown) {
+        for (const fn of window.CAMPUS.hooks.onKeyDown) {
+          try { if (fn(e) === true) return; } catch (err) { console.error('[CAMPUS keydown]', err); }
+        }
+      }
     if (k === 'q' || k === 'tab') {
       e.preventDefault();
       togglePauseModal();
@@ -3717,6 +3725,16 @@ Obrigado por jogar!`
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.getElapsedTime();
+
+       // ============================================================
+      // EXECUTA UPDATERS DOS PLUGINS
+      // Módulos chamam window.CAMPUS.updaters.push(fn) e recebem (dt, elapsed)
+      // ============================================================
+      if (window.CAMPUS && window.CAMPUS.updaters) {
+        for (const fn of window.CAMPUS.updaters) {
+          try { fn(dt, elapsed); } catch (e) { console.error('[CAMPUS updater]', e); }
+        }
+      }
 
     if (!gameStarted || isPaused || isDead || inQuizModal || inSummaryModal) {
       renderActiveCamera();
@@ -4405,16 +4423,61 @@ Obrigado por jogar!`
   });
 
   animate();
+    // ============================================================
+  // PONTE GLOBAL PARA OS PLUGINS (mod_praca, mod_biofilia, mod_estadio)
+  // A IIFE esconde tudo — esta é a única forma de módulos externos acessarem a cena.
+  // ============================================================
+  window.CAMPUS = {
+    THREE,
+    scene,
+    camera: perspCamera,            // câmera em uso no modo perspectiva
+    cameraOrtho: orthoCamera,       // câmera isométrica (para módulos que alternam projeção)
+    renderer,
+    player: playerAvatar.grp,       // ← veja nota abaixo sobre o nome
+    playerState: pState,            // pos, velY, onGround, yaw, etc.
+    colliders: [],                  // módulos dão push aqui em { min, max } (AABB)
+    updaters: [],                   // módulos dão push em fn(dt, elapsed) — chamadas por frame
+    hooks: {
+      onInteract: [],               // fn(playerPos) → bool (consumiu [E])
+      onKeyDown: [],                // fn(event)
+      onResize: [],
+    },
+    api: {
+      addBox: (w, h, d, mat, x, y, z, ry, cast) => addBox(w, h, d, mat, x, y, z, ry, cast),
+      criarPlaca: (txt, bg, borda, w, h) => criarPlacaFlutuante(txt, bg, borda, w, h),
+      mostrarAlerta,                // notificações já existentes
+      SoundEngine,                  // audio procedural já existente
+      registrarAR,                  // para módulos adicionarem cartões de AR
+    }
+  };
+  console.log('[CAMPUS] Ponte global exposta. Módulos podem se registrar.');
 })();
 </script>
 </body>
 </html>"""
-    return (
-        template.replace("__MODO_NOITE__", "true" if modo_noite else "false")
+        html_final = (
+        template
+        .replace("__MODO_NOITE__", "true" if modo_noite else "false")
         .replace("__ATIVAR_SOL__", "true" if ativar_sol else "false")
         .replace("__ATIVAR_SPOTS__", "true" if ativar_spots else "false")
     )
 
+    # ============================================================
+    # INJEÇÃO DOS MÓDULOS (plugins) ANTES DE </body>
+    # Eles rodam DEPOIS que a IIFE do jogo terminou, então window.CAMPUS
+    # já existe. Cada módulo deve auto-registrar em window.CAMPUS.
+    # ============================================================
+    scripts_modulos = "\n".join([
+        f"<script>\n{get_js_praca()}\n</script>" if get_js_praca else "",
+        f"<script>\n{get_js_biofilia()}\n</script>" if get_js_biofilia else "",
+        f"<script>\n{get_js_estadio()}\n</script>" if "get_js_estadio" in globals() else "",
+    ])
+
+    html_final = html_final.replace(
+        "</body>",
+        scripts_modulos + "\n</body>"
+    )
+    return html_final
 
 # ==============================================================================
 # INTERFACE STREAMLIT — CABEÇALHO & SIDEBAR
