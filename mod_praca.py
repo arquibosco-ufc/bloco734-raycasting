@@ -1,26 +1,27 @@
 # mod_praca.py
 # Módulo incremental: Praça de Alimentação + Rotinas de NPCs e Carros por Waypoints
+# Alinhado ao sistema de coordenadas do Bloco 734 (Primeiro Octante, piso Y = 0.2)
 
 def get_js_praca() -> str:
     return r"""
 (() => {
-    // Aguarda a cena principal do app.py estar inicializada
     const bootInterval = setInterval(() => {
         const _scene = window.CAMPUS?.scene || (typeof scene !== 'undefined' ? scene : null);
         const _player = window.CAMPUS?.player || (typeof player !== 'undefined' ? player : null);
-        const _camera = window.CAMPUS?.camera || (typeof camera !== 'undefined' ? camera : null);
+        const _pState = window.CAMPUS?.playerState || null;
 
         if (!_scene || !_player) return;
         clearInterval(bootInterval);
-        initPracaAndRoutines(_scene, _player, _camera);
+        initPracaAndRoutines(_scene, _player, _pState);
     }, 200);
 
-    function initPracaAndRoutines(scene, player, camera) {
-        console.log("[MOD] Praça de Alimentação e Rotinas de NPCs carregados.");
+    function initPracaAndRoutines(scene, player, pState) {
+        console.log("[MOD] Praça de Alimentação e Rotinas de NPCs carregados no Bloco 734.");
 
-        // Coordenada base em frente à escada dos fundos (ajustável conforme seu mapa)
-        const BASE_X = -24;
-        const BASE_Z = -18;
+        const FLOOR_Y = 0.2;
+        // Posicionada na ala leste do Bloco 734 (área livre da calçada: X ∈ [59.5, 74.5], Z ∈ [29, 43])
+        const BASE_X = 67.0;
+        const BASE_Z = 36.0;
 
         // ==========================================
         // 1. HUD DE INTERAÇÃO (TECLA E) E STATUS
@@ -28,9 +29,9 @@ def get_js_praca() -> str:
         const promptEl = document.createElement('div');
         promptEl.style.cssText = `
             position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.9); color: #fde047; border: 1px solid #facc15;
+            background: rgba(15, 23, 42, 0.92); color: #fde047; border: 1px solid #facc15;
             padding: 8px 18px; border-radius: 20px; font-family: sans-serif;
-            font-size: 14px; font-weight: bold; display: none; z-index: 9999;
+            font-size: 13px; font-weight: bold; display: none; z-index: 9999;
             box-shadow: 0 4px 15px rgba(0,0,0,0.4); pointer-events: none;
         `;
         document.body.appendChild(promptEl);
@@ -38,7 +39,7 @@ def get_js_praca() -> str:
         const toastEl = document.createElement('div');
         toastEl.style.cssText = `
             position: fixed; top: 115px; left: 50%; transform: translateX(-50%);
-            background: rgba(22, 101, 52, 0.92); color: #fff;
+            background: rgba(22, 101, 52, 0.94); color: #fff;
             padding: 8px 20px; border-radius: 16px; font-family: sans-serif;
             font-size: 13px; font-weight: 600; opacity: 0; transition: opacity 0.3s;
             z-index: 9999; pointer-events: none;
@@ -52,50 +53,57 @@ def get_js_praca() -> str:
             toastEl._timer = setTimeout(() => toastEl.style.opacity = '0', 2600);
         }
 
+        function setPlayerPos(x, y, z) {
+            if (pState && pState.pos) {
+                pState.pos.set(x, y, z);
+            }
+            player.position.set(x, y, z);
+        }
+
         // ==========================================
-        // 2. ESTRUTURA DA PRAÇA DE ALIMENTAÇÃO
+        // 2. ESTRUTURA DA PRAÇA DE ALIMENTAÇÃO (RU)
         // ==========================================
         const pracaGroup = new THREE.Group();
-        pracaGroup.position.set(BASE_X, 0, BASE_Z);
+        pracaGroup.position.set(BASE_X, FLOOR_Y, BASE_Z);
         scene.add(pracaGroup);
 
-        // Piso elevado da praça
+        // Piso elevado da praça (13m x 12m para caber confortavelmente até X=73.5)
         const floor = new THREE.Mesh(
-            new THREE.BoxGeometry(16, 0.16, 12),
+            new THREE.BoxGeometry(13.0, 0.14, 12.0),
             new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
         );
-        floor.position.y = 0.08;
+        floor.position.y = 0.07;
         floor.receiveShadow = true;
         pracaGroup.add(floor);
 
-        // Cobertura (Teto) e 6 Colunas de Sustentação
+        // Cobertura e 6 Colunas
         const roof = new THREE.Mesh(
-            new THREE.BoxGeometry(16.8, 0.35, 12.8),
+            new THREE.BoxGeometry(13.6, 0.32, 12.6),
             new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
         );
         roof.position.y = 4.2;
         roof.castShadow = true;
         pracaGroup.add(roof);
 
-        const colGeo = new THREE.CylinderGeometry(0.18, 0.2, 4.1);
+        const colGeo = new THREE.CylinderGeometry(0.16, 0.18, 4.1);
         const colMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.4 });
-        [[-7.5, -5.5], [0, -5.5], [7.5, -5.5], [-7.5, 5.5], [0, 5.5], [7.5, 5.5]].forEach(([cx, cz]) => {
+        [[-6.0, -5.5], [0, -5.5], [6.0, -5.5], [-6.0, 5.5], [0, 5.5], [6.0, 5.5]].forEach(([cx, cz]) => {
             const col = new THREE.Mesh(colGeo, colMat);
             col.position.set(cx, 2.05, cz);
             col.castShadow = true;
             pracaGroup.add(col);
         });
 
-        // 3 Ventiladores Giratórios no Alto
+        // 3 Ventiladores Giratórios
         const ceilingFans = [];
-        [-4.5, 0, 4.5].forEach(fx => {
+        [-3.8, 0, 3.8].forEach(fx => {
             const fanPivot = new THREE.Group();
             fanPivot.position.set(fx, 3.85, 0);
             const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.25), colMat);
             fanPivot.add(hub);
             for (let b = 0; b < 4; b++) {
                 const blade = new THREE.Mesh(
-                    new THREE.BoxGeometry(1.4, 0.04, 0.22),
+                    new THREE.BoxGeometry(1.3, 0.04, 0.20),
                     new THREE.MeshStandardMaterial({ color: 0xf8fafc })
                 );
                 blade.rotation.y = (Math.PI / 2) * b;
@@ -105,69 +113,68 @@ def get_js_praca() -> str:
             ceilingFans.push(fanPivot);
         });
 
-        // Estação de Pias para Lavar as Mãos (Esquerda: X = -6.2, Z = -3.8)
+        // Estação de Pias (Esquerda: X = -4.8, Z = -3.8)
         const sinkStation = new THREE.Mesh(
-            new THREE.BoxGeometry(2.6, 0.95, 0.9),
+            new THREE.BoxGeometry(2.2, 0.95, 0.85),
             new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.5, roughness: 0.3 })
         );
-        sinkStation.position.set(-6.2, 0.55, -3.8);
+        sinkStation.position.set(-4.8, 0.55, -3.8);
         sinkStation.castShadow = true;
         pracaGroup.add(sinkStation);
 
         // Balcão de Autoatendimento (Centro-Fundo: X = 0, Z = -4.2)
         const buffetCounter = new THREE.Mesh(
-            new THREE.BoxGeometry(5.2, 1.05, 1.2),
+            new THREE.BoxGeometry(4.4, 1.05, 1.1),
             new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.5 })
         );
         buffetCounter.position.set(0, 0.6, -4.2);
         buffetCounter.castShadow = true;
         pracaGroup.add(buffetCounter);
 
-        // Vidro protetor (Saliva guard)
         const glassGuard = new THREE.Mesh(
-            new THREE.BoxGeometry(5.0, 0.55, 0.08),
+            new THREE.BoxGeometry(4.2, 0.55, 0.08),
             new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45 })
         );
         glassGuard.position.set(0, 1.38, -3.8);
         pracaGroup.add(glassGuard);
 
-        // Estação de Devolução de Bandejas (Direita: X = 6.2, Z = -3.8)
+        // Estação de Devolução de Bandejas (Direita: X = 4.8, Z = -3.8)
         const returnRack = new THREE.Mesh(
-            new THREE.BoxGeometry(1.8, 1.35, 0.9),
+            new THREE.BoxGeometry(1.6, 1.35, 0.85),
             new THREE.MeshStandardMaterial({ color: 0x475569 })
         );
-        returnRack.position.set(6.2, 0.75, -3.8);
+        returnRack.position.set(4.8, 0.75, -3.8);
         returnRack.castShadow = true;
         pracaGroup.add(returnRack);
 
         // Mesas com Bancos (2 fileiras de 3 mesas)
         const tablePositions = [
-            [-4.5, 0.2], [0, 0.2], [4.5, 0.2],
-            [-4.5, 3.4], [0, 3.4], [4.5, 3.4]
+            [-3.8, 0.2], [0, 0.2], [3.8, 0.2],
+            [-3.8, 3.3], [0, 3.3], [3.8, 3.3]
         ];
         const tableMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
         const benchMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
 
         tablePositions.forEach(([tx, tz]) => {
-            const tbl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 1.1), tableMat);
+            const tbl = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.1, 1.05), tableMat);
             tbl.position.set(tx, 0.85, tz);
             tbl.castShadow = true;
             tbl.receiveShadow = true;
             pracaGroup.add(tbl);
 
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.75, 0.3), benchMat);
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.75, 0.28), benchMat);
             leg.position.set(tx, 0.45, tz);
             pracaGroup.add(leg);
 
-            [-0.85, 0.85].forEach(bz => {
-                const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.35), benchMat);
+            [-0.82, 0.82].forEach(bz => {
+                const bench = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.34), benchMat);
                 bench.position.set(tx, 0.5, tz + bz);
                 bench.castShadow = true;
                 pracaGroup.add(bench);
             });
         });
 
-        // Bandeja visual na mão do jogador
+        // Bandeja na mão do jogador
         const playerTray = new THREE.Group();
         const trayBase = new THREE.Mesh(
             new THREE.BoxGeometry(0.55, 0.04, 0.38),
@@ -184,7 +191,7 @@ def get_js_praca() -> str:
         );
         juiceCup.position.set(0.16, 0.08, -0.05);
         playerTray.add(trayBase, foodPlate, juiceCup);
-        playerTray.position.set(0, 1.05, -0.45);
+        playerTray.position.set(0, 1.05, 0.45);
         playerTray.visible = false;
         player.add(playerTray);
 
@@ -193,16 +200,16 @@ def get_js_praca() -> str:
         // ==========================================
         const mealState = {
             washedHands: false,
-            trayStatus: 'none', // 'none' | 'full' | 'dirty'
+            trayStatus: 'none',
             eatingTimer: 0
         };
 
         const interactables = [
             {
                 id: 'sink',
-                worldPos: new THREE.Vector3(BASE_X - 6.2, 0.5, BASE_Z - 3.2),
-                radius: 2.1,
-                label: '[E] Lavar as mãos na pia',
+                worldPos: new THREE.Vector3(BASE_X - 4.8, FLOOR_Y + 0.4, BASE_Z - 3.1),
+                radius: 2.2,
+                label: '[E] Lavar as mãos na pia do RU',
                 action: () => {
                     mealState.washedHands = true;
                     notify('🧼 Mãos limpas! Bônus de higiene ativado.');
@@ -210,9 +217,9 @@ def get_js_praca() -> str:
             },
             {
                 id: 'buffet',
-                worldPos: new THREE.Vector3(BASE_X, 0.5, BASE_Z - 3.2),
+                worldPos: new THREE.Vector3(BASE_X, FLOOR_Y + 0.4, BASE_Z - 3.1),
                 radius: 2.6,
-                label: '[E] Servir bandeja no balcão',
+                label: '[E] Servir bandeja no balcão do RU',
                 action: () => {
                     if (mealState.trayStatus !== 'none') {
                         notify('⚠️ Você já está segurando uma bandeja!');
@@ -229,8 +236,8 @@ def get_js_praca() -> str:
             },
             {
                 id: 'return',
-                worldPos: new THREE.Vector3(BASE_X + 6.2, 0.5, BASE_Z - 3.2),
-                radius: 2.1,
+                worldPos: new THREE.Vector3(BASE_X + 4.8, FLOOR_Y + 0.4, BASE_Z - 3.1),
+                radius: 2.2,
                 label: '[E] Devolver bandeja na estação',
                 action: () => {
                     if (mealState.trayStatus === 'none') {
@@ -244,11 +251,10 @@ def get_js_praca() -> str:
             }
         ];
 
-        // Adiciona cada mesa como ponto de interação para sentar e comer
         tablePositions.forEach(([tx, tz], idx) => {
             interactables.push({
                 id: 'table_' + idx,
-                worldPos: new THREE.Vector3(BASE_X + tx, 0.5, BASE_Z + tz),
+                worldPos: new THREE.Vector3(BASE_X + tx, FLOOR_Y + 0.4, BASE_Z + tz),
                 radius: 1.9,
                 label: '[E] Sentar e almoçar na mesa',
                 action: () => {
@@ -257,8 +263,8 @@ def get_js_praca() -> str:
                         return;
                     }
                     mealState.eatingTimer = 2.6;
-                    player.position.set(BASE_X + tx, 0.1, BASE_Z + tz + 0.85);
-                    player.lookAt(BASE_X + tx, 0.8, BASE_Z + tz);
+                    setPlayerPos(BASE_X + tx, FLOOR_Y + 0.14, BASE_Z + tz + 0.82);
+                    if (pState) pState.yaw = Math.PI;
                     notify('😋 Almoçando no Restaurante Universitário...');
                 }
             });
@@ -272,7 +278,7 @@ def get_js_praca() -> str:
         });
 
         // ==========================================
-        // 4. SISTEMA DE ROTINAS DE NPCs (WAYPOINTS)
+        // 4. ROTINAS DE NPCs NAS CALÇADAS DO BLOCO 734
         // ==========================================
         function buildStudentNPC(shirtHex, hasLaptop = false) {
             const g = new THREE.Group();
@@ -303,12 +309,12 @@ def get_js_praca() -> str:
         const campusNPCs = [];
         const colors = [0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6, 0xec4899, 0x06b6d4];
 
-        // A) Grupos caminhando e conversando entre Blocos e Praça
+        // A) Grupos caminhando pela praça frontal e corredor leste até o RU (sobre a calçada Y=0.2)
         const groupRoute = [
-            new THREE.Vector3(-12, 0.1, 12),
-            new THREE.Vector3(-18, 0.1, -6),
-            new THREE.Vector3(BASE_X, 0.1, BASE_Z + 7),
-            new THREE.Vector3(10, 0.1, -12)
+            new THREE.Vector3(16.0, FLOOR_Y, 16.0),
+            new THREE.Vector3(36.0, FLOOR_Y, 15.5),
+            new THREE.Vector3(60.5, FLOOR_Y, 18.0),
+            new THREE.Vector3(60.5, FLOOR_Y, 36.0)
         ];
         for (let gIdx = 0; gIdx < 2; gIdx++) {
             for (let member = 0; member < 3; member++) {
@@ -318,48 +324,46 @@ def get_js_praca() -> str:
                 scene.add(npc);
                 campusNPCs.push({
                     mesh: npc,
-                    type: 'group',
                     waypoints: groupRoute,
                     wpIndex: (startWp + 1) % groupRoute.length,
-                    offset: new THREE.Vector3((member - 1) * 0.85, 0, (member % 2) * 0.5),
-                    speed: 2.3
+                    offset: new THREE.Vector3((member - 1) * 0.75, 0, (member % 2) * 0.45),
+                    speed: 2.2
                 });
             }
         }
 
-        // B) Estudantes Atrasados correndo para aula
+        // B) Estudantes Atrasados correndo pela calçada entre o RU e a entrada do Bloco 734
         const lateRoute = [
-            new THREE.Vector3(24, 0.1, 18),
-            new THREE.Vector3(6, 0.1, 4),
-            new THREE.Vector3(-8, 0.1, -20)
+            new THREE.Vector3(62.0, FLOOR_Y, 44.0),
+            new THREE.Vector3(60.5, FLOOR_Y, 16.5),
+            new THREE.Vector3(24.0, FLOOR_Y, 16.5)
         ];
         for (let i = 0; i < 3; i++) {
             const runner = buildStudentNPC(0xef4444);
-            runner.position.copy(lateRoute[0]).add(new THREE.Vector3(i * 3, 0, i * 2));
+            runner.position.copy(lateRoute[0]).add(new THREE.Vector3(i * 1.4, 0, i * 1.4));
             scene.add(runner);
             campusNPCs.push({
                 mesh: runner,
-                type: 'late',
                 waypoints: lateRoute,
                 wpIndex: 1,
                 offset: new THREE.Vector3(0, 0, 0),
-                speed: 5.8
+                speed: 5.4
             });
         }
 
-        // C) Estudantes Relaxando sob Árvores com Notebook / Livro
+        // C) Estudantes Relaxando sob Árvores com Notebook
         const chillSpots = [
-            { x: -12, z: -26 }, { x: -10.5, z: -25.2 }, { x: 16, z: -26 }
+            { x: 9.8, z: 26.8 }, { x: 11.2, z: 26.2 }, { x: 61.8, z: 16.8 }
         ];
         chillSpots.forEach((spot, i) => {
             const chiller = buildStudentNPC(colors[i + 1], true);
-            chiller.position.set(spot.x, -0.25, spot.z); // Sentado no gramado
+            chiller.position.set(spot.x, FLOOR_Y - 0.35, spot.z);
             chiller.rotation.y = i * 1.1;
             scene.add(chiller);
         });
 
         // ==========================================
-        // 5. TRÁFEGO DE CARROS CHEGANDO E SAINDO
+        // 5. CARRO CHEGANDO PELA RUA (Z=4.2) E DESEMBARCANDO NA CALÇADA (Z=11.5)
         // ==========================================
         const carGroup = new THREE.Group();
         const carChassis = new THREE.Mesh(
@@ -374,7 +378,10 @@ def get_js_praca() -> str:
         );
         carCabin.position.set(0, 1.25, -0.2);
         carGroup.add(carChassis, carCabin);
-        carGroup.position.set(32, 0.1, -35);
+
+        // Orientado ao longo do eixo X da rua (LANE_WEST_Z = 4.2, longe do Bloco 734)
+        carGroup.rotation.y = Math.PI / 2;
+        carGroup.position.set(6.0, 0.1, 4.2);
         scene.add(carGroup);
 
         const passengerNPC = buildStudentNPC(0xfacc15);
@@ -382,9 +389,9 @@ def get_js_praca() -> str:
         scene.add(passengerNPC);
 
         const carState = {
-            phase: 'arriving', // 'arriving' | 'parked' | 'leaving'
+            phase: 'arriving',
             timer: 0,
-            parkPos: new THREE.Vector3(32, 0.1, -8)
+            parkX: 46.0
         };
 
         // ==========================================
@@ -397,25 +404,23 @@ def get_js_praca() -> str:
             const dt = Math.min((now - lastTime) / 1000, 0.05);
             lastTime = now;
 
-            // Gira ventiladores da praça
             ceilingFans.forEach(fan => fan.rotation.y += 6.5 * dt);
 
-            // Cutscene comendo na mesa
             if (mealState.eatingTimer > 0) {
                 mealState.eatingTimer -= dt;
                 if (mealState.eatingTimer <= 0) {
                     mealState.trayStatus = 'dirty';
-                    foodPlate.material.color.setHex(0x9ca3af); // Prato vazio
+                    foodPlate.material.color.setHex(0x9ca3af);
                     juiceCup.visible = false;
                     notify('✅ Refeição concluída! Leve a bandeja até a devolução.');
                 }
             }
 
-            // Verifica proximidade com pontos interativos da Praça
+            const pPos = (pState && pState.pos) ? pState.pos : player.position;
             activeInteractable = null;
             let bestDist = Infinity;
             for (const item of interactables) {
-                const d = player.position.distanceTo(item.worldPos);
+                const d = pPos.distanceTo(item.worldPos);
                 if (d < item.radius && d < bestDist) {
                     bestDist = d;
                     activeInteractable = item;
@@ -428,7 +433,7 @@ def get_js_praca() -> str:
                 promptEl.style.display = 'none';
             }
 
-            // Atualiza Rotinas dos NPCs
+            // Atualiza NPCs
             campusNPCs.forEach(npc => {
                 const target = npc.waypoints[npc.wpIndex].clone().add(npc.offset);
                 const toTarget = target.sub(npc.mesh.position);
@@ -446,28 +451,28 @@ def get_js_praca() -> str:
                 }
             });
 
-            // Atualiza Carro chegando/estacionando/desembarcando
+            // Carro circula na pista Z=4.2, encosta em X=46 para desembarcar passageiro rumo à calçada e segue pela rua
             if (carState.phase === 'arriving') {
-                carGroup.position.z += 9.5 * dt;
-                if (carGroup.position.z >= carState.parkPos.z) {
-                    carGroup.position.z = carState.parkPos.z;
+                carGroup.position.x += 9.5 * dt;
+                if (carGroup.position.x >= carState.parkX) {
+                    carGroup.position.x = carState.parkX;
                     carState.phase = 'parked';
                     carState.timer = 4.0;
-                    passengerNPC.position.set(carGroup.position.x - 1.5, 0.1, carGroup.position.z);
+                    passengerNPC.position.set(carGroup.position.x, FLOOR_Y, carGroup.position.z + 1.6);
                     passengerNPC.visible = true;
                 }
             } else if (carState.phase === 'parked') {
                 carState.timer -= dt;
-                passengerNPC.position.x -= 2.2 * dt; // Estudante caminhando para o campus
-                passengerNPC.lookAt(passengerNPC.position.x - 1, 0.1, passengerNPC.position.z);
+                passengerNPC.position.z += 2.2 * dt; // Caminha da rua para a calçada (Z >= 11.5)
+                passengerNPC.lookAt(passengerNPC.position.x, FLOOR_Y, passengerNPC.position.z + 1);
                 if (carState.timer <= 0) {
                     passengerNPC.visible = false;
                     carState.phase = 'leaving';
                 }
             } else if (carState.phase === 'leaving') {
-                carGroup.position.z += 11.0 * dt;
-                if (carGroup.position.z > 38) {
-                    carGroup.position.z = -38;
+                carGroup.position.x += 11.0 * dt;
+                if (carGroup.position.x > 74.0) {
+                    carGroup.position.x = 6.0;
                     carState.phase = 'arriving';
                 }
             }
