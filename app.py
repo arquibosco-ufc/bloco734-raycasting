@@ -4171,42 +4171,7 @@ Obrigado por jogar!`
         Math.abs(pState.pos.x - campoX) <= campoW * 0.5 + 1.0 &&
         Math.abs(pState.pos.z - campoZ) <= campoD * 0.5 + 1.0 &&
         pState.pos.y < 2.0
-      );
-
-      // Comportamento do Rival CPU no Campo
-      if (jogadorNoCampo) {
-        const toBallCpu = new THREE.Vector3(
-          bolaFutebol.position.x - cpuFutebol.grp.position.x,
-          0,
-          bolaFutebol.position.z - cpuFutebol.grp.position.z
-        );
-        const distBallCpu = toBallCpu.length();
-        if (distBallCpu > 0.75) {
-          toBallCpu.normalize();
-          cpuFutebol.grp.position.addScaledVector(toBallCpu, 5.2 * dt);
-          cpuFutebol.grp.rotation.y = Math.atan2(toBallCpu.x, toBallCpu.z);
-          const swCpu = Math.sin(elapsed * 11.0) * 0.55;
-          cpuFutebol.pE.rotation.x = swCpu;
-          cpuFutebol.pD.rotation.x = -swCpu;
-        } else if (cpuKickCooldown <= 0) {
-          // Chuta em direção ao gol do lado esquerdo do jogador (campoX - campoW * 0.5)
-          const golAlvoX = campoX - campoW * 0.5;
-          const golAlvoZ = campoZ + (Math.random() - 0.5) * 2.2;
-          const chuteCpu = new THREE.Vector3(golAlvoX - bolaFutebol.position.x, 0, golAlvoZ - bolaFutebol.position.z).normalize();
-          bolaVel.x = chuteCpu.x * 11.5;
-          bolaVel.z = chuteCpu.z * 11.5;
-          cpuKickCooldown = 0.85;
-          SoundEngine.playStep();
-        }
-      } else {
-        // Volta para o meio-campo esperar o jogador
-        const toHomeCpu = new THREE.Vector3(cpuFutebolHome.x - cpuFutebol.grp.position.x, 0, cpuFutebolHome.z - cpuFutebol.grp.position.z);
-        if (toHomeCpu.length() > 0.3) {
-          toHomeCpu.normalize();
-          cpuFutebol.grp.position.addScaledVector(toHomeCpu, 3.5 * dt);
-          cpuFutebol.grp.rotation.y = Math.atan2(toHomeCpu.x, toHomeCpu.z);
-        }
-      }
+      );      
 
       const distBolaPlayer = Math.hypot(pState.pos.x - bolaFutebol.position.x, pState.pos.z - bolaFutebol.position.z);
       const chutandoAgora = (attackTimer > 0.25 && distBolaPlayer < 2.2) || (distBolaPlayer < 0.95 && pState.pos.y < 1.5);
