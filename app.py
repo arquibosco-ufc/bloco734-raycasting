@@ -4455,12 +4455,12 @@ Obrigado por jogar!`
 </script>
 </body>
 </html>"""
-        html_final = (
-            template
-            .replace("__MODO_NOITE__", "true" if modo_noite else "false")
-            .replace("__ATIVAR_SOL__", "true" if ativar_sol else "false")
-            .replace("__ATIVAR_SPOTS__", "true" if ativar_spots else "false")
-        )
+    html_final = (
+        template
+        .replace("__MODO_NOITE__", "true" if modo_noite else "false")
+        .replace("__ATIVAR_SOL__", "true" if ativar_sol else "false")
+        .replace("__ATIVAR_SPOTS__", "true" if ativar_spots else "false")
+    )
 
     # ============================================================
     # INJEÇÃO DOS MÓDULOS (plugins) ANTES DE </body>
