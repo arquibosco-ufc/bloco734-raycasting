@@ -1978,7 +1978,8 @@ class RenderizadorCT:
             "transformacao": prim.transformacao_txt,
             "descricao": prim.descricao,
         }
-        def renderizar(
+
+    def renderizar(
         self,
         eye=None,
         at=None,
