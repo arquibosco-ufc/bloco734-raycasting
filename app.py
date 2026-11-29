@@ -4433,7 +4433,7 @@ Obrigado por jogar!`
     camera: perspCamera,            // câmera em uso no modo perspectiva
     cameraOrtho: orthoCamera,       // câmera isométrica (para módulos que alternam projeção)
     renderer,
-    player: playerAvatar.grp,       // ← veja nota abaixo sobre o nome
+    player: player.grp,       // ← veja nota abaixo sobre o nome
     playerState: pState,            // pos, velY, onGround, yaw, etc.
     colliders: [],                  // módulos dão push aqui em { min, max } (AABB)
     updaters: [],                   // módulos dão push em fn(dt, elapsed) — chamadas por frame
@@ -4456,11 +4456,11 @@ Obrigado por jogar!`
 </body>
 </html>"""
         html_final = (
-        template
-        .replace("__MODO_NOITE__", "true" if modo_noite else "false")
-        .replace("__ATIVAR_SOL__", "true" if ativar_sol else "false")
-        .replace("__ATIVAR_SPOTS__", "true" if ativar_spots else "false")
-    )
+            template
+            .replace("__MODO_NOITE__", "true" if modo_noite else "false")
+            .replace("__ATIVAR_SOL__", "true" if ativar_sol else "false")
+            .replace("__ATIVAR_SPOTS__", "true" if ativar_spots else "false")
+        )
 
     # ============================================================
     # INJEÇÃO DOS MÓDULOS (plugins) ANTES DE </body>
