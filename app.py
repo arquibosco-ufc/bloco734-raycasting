@@ -7,6 +7,7 @@ import streamlit.components.v1 as components
 from motor_ct import RenderizadorCT, construir_Mwc
 from mod_praca import get_js_praca
 from mod_biofilia import get_js_biofilia
+from mod_estadio import get_js_estadio, render_arena_campus
 
 try:
     from streamlit_image_coordinates import streamlit_image_coordinates
