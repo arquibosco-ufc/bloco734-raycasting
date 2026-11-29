@@ -846,7 +846,6 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-f"<script>\n{get_js_camera_mobile()}\n</script>"
 <script>
 (function() {
   const MODO_NOITE = __MODO_NOITE__;
@@ -4162,62 +4161,7 @@ Obrigado por jogar!`
           mostrarAlerta("💀 HIT KILL! O monstro te pegou no laboratório e te arremessou para fora! (Ative Sobrevivência para Game Over)", "alert-danger", 3600, "monstro");
         }
       }
-    }
-
-    // Física da Bola de Futebol + Minigame 1v1 contra o Rival CPU (Campo em X=38.0, Z=63.0)
-    if (!insideLabAsfalto) {
-      if (cpuKickCooldown > 0) cpuKickCooldown -= dt;
-      const jogadorNoCampo = (
-        Math.abs(pState.pos.x - campoX) <= campoW * 0.5 + 1.0 &&
-        Math.abs(pState.pos.z - campoZ) <= campoD * 0.5 + 1.0 &&
-        pState.pos.y < 2.0
-      );      
-
-      const distBolaPlayer = Math.hypot(pState.pos.x - bolaFutebol.position.x, pState.pos.z - bolaFutebol.position.z);
-      const chutandoAgora = (attackTimer > 0.25 && distBolaPlayer < 2.2) || (distBolaPlayer < 0.95 && pState.pos.y < 1.5);
-      if (chutandoAgora) {
-        const dirChute = new THREE.Vector3(
-          bolaFutebol.position.x - pState.pos.x,
-          0,
-          bolaFutebol.position.z - pState.pos.z
-        );
-        if (dirChute.lengthSq() < 0.001) dirChute.set(Math.sin(pState.yaw), 0, Math.cos(pState.yaw));
-        dirChute.normalize();
-        const forca = attackTimer > 0.25 ? 14.5 : 7.0;
-        bolaVel.x = dirChute.x * forca;
-        bolaVel.z = dirChute.z * forca;
-        SoundEngine.playStep();
-      }
-
-      if (bolaVel.lengthSq() > 0.01) {
-        bolaFutebol.position.x += bolaVel.x * dt;
-        bolaFutebol.position.z += bolaVel.z * dt;
-        bolaFutebol.rotation.x += bolaVel.z * dt * 2.5;
-        bolaFutebol.rotation.z -= bolaVel.x * dt * 2.5;
-        bolaVel.multiplyScalar(Math.max(0, 1 - 1.8 * dt));
-
-        // Gol no lado direito (gol do jogador) vs Gol no lado esquerdo (gol da CPU)
-        if (Math.abs(bolaFutebol.position.z - campoZ) < 1.5 && bolaFutebol.position.x >= campoX + campoW * 0.5 - 0.35) {
-          golsCampo++;
-          SoundEngine.playCollect();
-          spawnParticulas(bolaFutebol.position.clone().add(new THREE.Vector3(0, 0.5, 0)), [0x4ade80, 0xfacc15, 0xffffff], 22, 5.0);
-          mostrarAlerta(`⚽ GOLAÇO SEU! Placar 1v1: Você ${golsCampo} x ${golsCpuCampo} Rival CPU`, 'alert-success', 2800, 'gol');
-          bolaFutebol.position.set(campoX, 0.52, campoZ);
-          bolaVel.set(0, 0, 0);
-        } else if (Math.abs(bolaFutebol.position.z - campoZ) < 1.5 && bolaFutebol.position.x <= campoX - campoW * 0.5 + 0.35) {
-          golsCpuCampo++;
-          SoundEngine.playError();
-          mostrarAlerta(`🥅 GOL DO RIVAL CPU! Placar 1v1: Você ${golsCampo} x ${golsCpuCampo} Rival CPU`, 'alert-danger', 2800, 'gol');
-          bolaFutebol.position.set(campoX, 0.52, campoZ);
-          bolaVel.set(0, 0, 0);
-        } else {
-          if (bolaFutebol.position.x < campoX - campoW * 0.5 + 0.4) { bolaFutebol.position.x = campoX - campoW * 0.5 + 0.4; bolaVel.x *= -0.6; }
-          if (bolaFutebol.position.x > campoX + campoW * 0.5 - 0.4) { bolaFutebol.position.x = campoX + campoW * 0.5 - 0.4; bolaVel.x *= -0.6; }
-          if (bolaFutebol.position.z < campoZ - campoD * 0.5 + 0.4) { bolaFutebol.position.z = campoZ - campoD * 0.5 + 0.4; bolaVel.z *= -0.6; }
-          if (bolaFutebol.position.z > campoZ + campoD * 0.5 - 0.4) { bolaFutebol.position.z = campoZ + campoD * 0.5 - 0.4; bolaVel.z *= -0.6; }
-        }
-      }
-    }
+    }       
 
     if (attackTimer > 0) {
       attackTimer -= dt;
@@ -4430,6 +4374,7 @@ Obrigado por jogar!`
     # já existe. Cada módulo deve auto-registrar em window.CAMPUS.
     # ============================================================
     scripts_modulos = "\n".join([
+        f"<script>\n{get_js_camera_mobile()}\n</script>" if "get_js_camera_mobile" in globals() else "",
         f"<script>\n{get_js_praca()}\n</script>" if get_js_praca else "",
         f"<script>\n{get_js_biofilia()}\n</script>" if get_js_biofilia else "",
         f"<script>\n{get_js_estadio()}\n</script>" if "get_js_estadio" in globals() else "",
