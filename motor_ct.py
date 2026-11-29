@@ -718,6 +718,7 @@ def gerar_caixa_triangulos(w, h, d, M):
 # RENDERIZADOR PRINCIPAL — BLOCO 734 (CT/UFC)
 # ==============================================================================
 class RenderizadorCT:
+    VERSAO = 3   # bump quando alterar assinatura/retorno
     def __init__(self, largura=500, altura=500):
         self.W = int(largura)
         self.H = int(altura)
@@ -1980,10 +1981,10 @@ class RenderizadorCT:
 
 
 
-    def renderizar(
+        def renderizar(
         self,
-        eye,
-        at,
+        eye=None,
+        at=None,
         fov_deg=60.0,
         tipo_projecao="perspectiva",
         ortho_scale=24.0,
@@ -1997,14 +1998,26 @@ class RenderizadorCT:
         mostrar_iot=True,
         mostrar_cams=True,
         ssaa=False,
+        target=None,      # compatibilidade com app que usa target= em vez de at=
+        up=None,          # compatibilidade opcional
+        **kwargs,         # ignora kwargs desconhecidos (evita TypeError no deploy)
     ):
-        """Adaptador para chamada feita a partir do app.py."""
+        """Adaptador chamado a partir do app.py."""
+        # Se o app passou target= em vez de at=, respeita.
+        if at is None and target is not None:
+            at = target
+        if eye is None or at is None:
+            raise ValueError("renderizar() requer eye= e at= (ou target=).")
+
         proj_map = {
             "perspectiva": "perspectiva",
             "ortográfica": "ortografica",
             "ortografica": "ortografica",
             "oblíqua": "obliqua",
             "obliqua": "obliqua",
+            "isometrica": "ortografica",   # <- mapeia isométrica para ortográfica
+            "isométrica": "ortografica",
+            "isometric": "ortografica",
         }
         proj_norm = proj_map.get(str(tipo_projecao).lower(), "perspectiva")
 
@@ -2020,7 +2033,7 @@ class RenderizadorCT:
             "titulo": f"Bloco 734 — {tipo_projecao}",
             "eye": list(eye),
             "at": list(at),
-            "up": [0.0, 1.0, 0.0],
+            "up": list(up) if up is not None else [0.0, 1.0, 0.0],
             "d": d_focal,
             "win": win,
             "proj": proj_norm,
