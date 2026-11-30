@@ -172,6 +172,24 @@ def get_js_camera_mobile() -> str:
             lastTime = now;
 
             const pPos = (pState && pState.pos) ? pState.pos : player.position;
+            // Detecta se a câmera ortográfica/isométrica está ativa
+            const isOrtho = window.CAMPUS?.cameraOrtho && (
+                (typeof projMode !== 'undefined' && projMode === 'isometrica') ||
+                camera.isOrthographicCamera
+            );
+
+            // Garante o plano de corte horizontal em toda a cena (inclusive módulos externos como o Refeitório)
+            if (window.CAMPUS?.renderer) {
+                window.CAMPUS.renderer.localClippingEnabled = true;
+                if (isOrtho) {
+                    const pY = (pState && pState.pos) ? pState.pos.y : player.position.y;
+                    window.CAMPUS.renderer.clippingPlanes = [
+                        new THREE.Plane(new THREE.Vector3(0, -1, 0), pY + 2.35)
+                    ];
+                } else if (window.CAMPUS.renderer.clippingPlanes.length > 0) {
+                    window.CAMPUS.renderer.clippingPlanes = [];
+                }
+            }
 
             // Ponto de pivô na altura dos ombros/cabeça do personagem
             pivotPos.set(pPos.x, pPos.y + 1.45, pPos.z);
