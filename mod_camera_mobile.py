@@ -1,8 +1,9 @@
 # mod_camera_mobile.py
-# Módulo de Câmera Mobile Moderna:
-# 1. Touch-look livre na metade direita da tela (ponto de toque como âncora de referência)
-# 2. Pinch-to-zoom com dois dedos (e scroll do mouse no desktop)
-# 3. Spring-Arm Collision (Raycaster aproxima a câmera se houver teto ou parede no caminho)
+# Módulo de Câmera Mobile & Desktop Unificada:
+# 1. Multitoque independente: dedo esquerdo no stick-walk + dedo direito girando a câmera ao mesmo tempo
+# 2. Pinch-to-zoom inteligente (ativa apenas quando os 2 dedos estão na área livre, fora da alavanca)
+# 3. Sincronização direta com pState.camYaw (WASD e analógico sempre alinhados com a câmera)
+# 4. Spring-Arm Collision (aproxima a câmera se houver teto ou parede no caminho)
 
 def get_js_camera_mobile() -> str:
     return r"""
@@ -19,62 +20,99 @@ def get_js_camera_mobile() -> str:
     }, 200);
 
     function initModernMobileCamera(scene, camera, player, pState) {
-        console.log("[MOD] Câmera Mobile (Touch-Look Direito + Pinça + Colisão de Parede/Teto) ativa.");
+        console.log("[MOD] Câmera Unificada (Multitoque Independente + Sync WASD + Spring-Arm) ativa.");
 
-        // Oculta eventual manivela/joystick direito antigo, se existir
-        document.querySelectorAll('[id*="cam"], [class*="cam-stick"], [id*="right-stick"]').forEach(el => {
-            if (el.tagName !== 'CANVAS') el.style.display = 'none';
-        });
+        const stickWalkEl = document.getElementById('stick-walk');
 
-        // Estado da câmera orbital moderna
+        // Estado da câmera orbital sincronizado com o ângulo inicial do jogo (atrás do personagem)
         const camState = {
-            yaw: pState ? pState.yaw : 0,       // Ângulo horizontal
-            pitch: 0.34,                         // Inclinação vertical (radianos)
-            desiredDist: 6.2,                    // Distância escolhida pelo jogador (pinça/scroll)
-            currentDist: 6.2,                    // Distância atual suavizada após colisão
-            minDist: 1.6,                        // Zoom máximo de aproximação
-            maxDist: 13.5,                       // Zoom máximo de afastamento
-            sensitivity: 0.0055
+            yaw: (pState && typeof pState.camYaw === 'number') ? pState.camYaw : Math.PI,
+            pitch: (pState && typeof pState.camPitch === 'number') ? pState.camPitch : 0.34,
+            desiredDist: 6.6,
+            currentDist: 6.6,
+            minDist: 1.6,
+            maxDist: 14.5,
+            sensitivityTouch: 0.0062,
+            sensitivityMouse: 0.0058
         };
 
-        // Controle de multitoque (Half-Screen Touch Look + Pinch-to-Zoom)
+        // Rastreamento independente de toques:
+        // - Toques na alavanca esquerda (#stick-walk) são ignorados pela câmera
+        // - Toques na área direita/livre controlam rotação ou pinça (zoom)
         let lookTouchId = null;
         let lastLookX = 0;
         let lastLookY = 0;
         let initialPinchDist = null;
         let initialDesiredDist = camState.desiredDist;
 
+        function isWalkStickTouch(touch) {
+            if (!stickWalkEl) return false;
+            const target = touch.target;
+            if (target && (target === stickWalkEl || stickWalkEl.contains(target))) return true;
+            // Fallback por região do analógico esquerdo (canto inferior esquerdo)
+            const r = stickWalkEl.getBoundingClientRect();
+            if (r.width > 0) {
+                const pad = 18;
+                if (
+                    touch.clientX >= r.left - pad && touch.clientX <= r.right + pad &&
+                    touch.clientY >= r.top - pad && touch.clientY <= r.bottom + pad
+                ) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function isHudElement(target) {
+            if (!target || !target.closest) return false;
+            return Boolean(target.closest('button, input, a, #hud-top-right, #hud-bottom-right, #hud-bottom-left, #pause-modal, #creto-modal, #summary-modal, #arcade-start-overlay, #character-select-overlay'));
+        }
+
+        function getFreeCameraTouches(touchList) {
+            const free = [];
+            for (let i = 0; i < touchList.length; i++) {
+                const t = touchList[i];
+                if (!isWalkStickTouch(t) && !isHudElement(t.target)) {
+                    free.push(t);
+                }
+            }
+            return free;
+        }
+
         function getTouchDistance(t1, t2) {
-            const dx = t1.clientX - t2.clientX;
-            const dy = t1.clientY - t2.clientY;
-            return Math.hypot(dx, dy);
+            return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
         }
 
         window.addEventListener('touchstart', (e) => {
-            // Se houver 2 dedos na tela -> inicia ajuste de pinça (zoom)
-            if (e.touches.length === 2) {
-                initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+            const freeTouches = getFreeCameraTouches(e.touches);
+
+            // Pinça (Zoom) só dispara se houver 2 dedos LIVRES na tela (não conta o dedo do analógico esquerdo!)
+            if (freeTouches.length >= 2) {
+                initialPinchDist = getTouchDistance(freeTouches[0], freeTouches[1]);
                 initialDesiredDist = camState.desiredDist;
+                lookTouchId = null;
                 return;
             }
 
-            // Se 1 dedo tocar na metade direita da tela (X > 48% da largura) -> define como centro de referência
-            for (let i = 0; i < e.changedTouches.length; i++) {
-                const t = e.changedTouches[i];
-                if (t.clientX > window.innerWidth * 0.48 && lookTouchId === null) {
+            // Se ainda não há dedo girando a câmera, captura o toque livre (região direita ou livre)
+            if (lookTouchId === null && freeTouches.length === 1) {
+                const t = freeTouches[0];
+                // Evita capturar toques acidentais na borda extrema esquerda destinados à movimentação
+                if (t.clientX >= window.innerWidth * 0.35 || !isWalkStickTouch(t)) {
                     lookTouchId = t.identifier;
                     lastLookX = t.clientX;
                     lastLookY = t.clientY;
-                    break;
                 }
             }
         }, { passive: true });
 
         window.addEventListener('touchmove', (e) => {
-            // 1) Gesto de Pinça (2 dedos) -> ajusta distância focal da câmera
-            if (e.touches.length === 2 && initialPinchDist !== null) {
-                const currentPinch = getTouchDistance(e.touches[0], e.touches[1]);
-                const delta = (initialPinchDist - currentPinch) * 0.022; // Afastar dedos aproxima; fechar afasta
+            const freeTouches = getFreeCameraTouches(e.touches);
+
+            // 1) Gesto de Pinça com 2 dedos livres -> Zoom
+            if (freeTouches.length >= 2 && initialPinchDist !== null) {
+                const currentPinch = getTouchDistance(freeTouches[0], freeTouches[1]);
+                const delta = (initialPinchDist - currentPinch) * 0.022;
                 camState.desiredDist = Math.max(
                     camState.minDist,
                     Math.min(camState.maxDist, initialDesiredDist + delta)
@@ -82,7 +120,7 @@ def get_js_camera_mobile() -> str:
                 return;
             }
 
-            // 2) Deslize do polegar direito a partir do ponto inicial de toque
+            // 2) Rotação da câmera pelo dedo livre (mesmo enquanto o outro dedo segura a alavanca esquerda!)
             if (lookTouchId !== null) {
                 for (let i = 0; i < e.changedTouches.length; i++) {
                     const t = e.changedTouches[i];
@@ -92,8 +130,8 @@ def get_js_camera_mobile() -> str:
                         lastLookX = t.clientX;
                         lastLookY = t.clientY;
 
-                        camState.yaw -= dx * camState.sensitivity;
-                        camState.pitch = Math.max(0.08, Math.min(1.22, camState.pitch + dy * camState.sensitivity));
+                        camState.yaw -= dx * camState.sensitivityTouch;
+                        camState.pitch = Math.max(0.06, Math.min(1.25, camState.pitch + dy * camState.sensitivityTouch));
                         break;
                     }
                 }
@@ -101,7 +139,8 @@ def get_js_camera_mobile() -> str:
         }, { passive: true });
 
         window.addEventListener('touchend', (e) => {
-            if (e.touches.length < 2) {
+            const freeTouches = getFreeCameraTouches(e.touches);
+            if (freeTouches.length < 2) {
                 initialPinchDist = null;
             }
             for (let i = 0; i < e.changedTouches.length; i++) {
@@ -109,12 +148,26 @@ def get_js_camera_mobile() -> str:
                     lookTouchId = null;
                 }
             }
+            // Se sobrou 1 dedo livre após terminar uma pinça, reassume suavemente a rotação
+            if (lookTouchId === null && freeTouches.length === 1) {
+                lookTouchId = freeTouches[0].identifier;
+                lastLookX = freeTouches[0].clientX;
+                lastLookY = freeTouches[0].clientY;
+            }
         }, { passive: true });
 
-        // Suporte equivalente no Desktop (Arrastar com botão direito/esquerdo na metade direita + Scroll)
+        window.addEventListener('touchcancel', () => {
+            lookTouchId = null;
+            initialPinchDist = null;
+        }, { passive: true });
+
+        // ==========================================
+        // CONTROLE NO DESKTOP (Arrastar em qualquer ponto do canvas + Scroll)
+        // ==========================================
         let mouseDragging = false;
         window.addEventListener('mousedown', (e) => {
-            if (e.clientX > window.innerWidth * 0.48) {
+            if (isHudElement(e.target)) return;
+            if (e.target && e.target.tagName === 'CANVAS') {
                 mouseDragging = true;
                 lastLookX = e.clientX;
                 lastLookY = e.clientY;
@@ -126,15 +179,16 @@ def get_js_camera_mobile() -> str:
             const dy = e.clientY - lastLookY;
             lastLookX = e.clientX;
             lastLookY = e.clientY;
-            camState.yaw -= dx * camState.sensitivity;
-            camState.pitch = Math.max(0.08, Math.min(1.22, camState.pitch + dy * camState.sensitivity));
+            camState.yaw -= dx * camState.sensitivityMouse;
+            camState.pitch = Math.max(0.06, Math.min(1.25, camState.pitch + dy * camState.sensitivityMouse));
         });
         window.addEventListener('mouseup', () => { mouseDragging = false; });
 
         window.addEventListener('wheel', (e) => {
+            if (isHudElement(e.target)) return;
             camState.desiredDist = Math.max(
                 camState.minDist,
-                Math.min(camState.maxDist, camState.desiredDist + e.deltaY * 0.004)
+                Math.min(camState.maxDist, camState.desiredDist + e.deltaY * 0.005)
             );
         }, { passive: true });
 
@@ -147,12 +201,10 @@ def get_js_camera_mobile() -> str:
         const rayDir = new THREE.Vector3();
         let collidableMeshes = [];
 
-        // Coleta malhas sólidas do cenário (paredes, teto do RU, arquibancada, colunas) ignorando o jogador e partículas
         function refreshColliders() {
             const list = [];
             scene.traverse((obj) => {
                 if (!obj.isMesh || !obj.visible) return;
-                // Ignora o próprio avatar, filhos do avatar e esferas pequenas (partículas/bola)
                 let isPlayerPart = false;
                 obj.traverseAncestors((anc) => { if (anc === player) isPlayerPart = true; });
                 if (isPlayerPart || obj === player) return;
@@ -171,14 +223,18 @@ def get_js_camera_mobile() -> str:
             const dt = Math.min((now - lastTime) / 1000, 0.05);
             lastTime = now;
 
+            // Se o jogo mudou o ângulo via atalhos (ex.: Pontos de Fuga / Isométrica), acompanha
+            if (pState && Math.abs(pState.camYaw - camState.yaw) > 0.0001 && !mouseDragging && lookTouchId === null) {
+                camState.yaw = pState.camYaw;
+            }
+
             const pPos = (pState && pState.pos) ? pState.pos : player.position;
-            // Detecta se a câmera ortográfica/isométrica está ativa
             const isOrtho = window.CAMPUS?.cameraOrtho && (
                 (typeof projMode !== 'undefined' && projMode === 'isometrica') ||
                 camera.isOrthographicCamera
             );
 
-            // Garante o plano de corte horizontal em toda a cena (inclusive módulos externos como o Refeitório)
+            // Plano de corte horizontal na vista Isométrica para ver abaixo dos tetos
             if (window.CAMPUS?.renderer) {
                 window.CAMPUS.renderer.localClippingEnabled = true;
                 if (isOrtho) {
@@ -191,10 +247,8 @@ def get_js_camera_mobile() -> str:
                 }
             }
 
-            // Ponto de pivô na altura dos ombros/cabeça do personagem
             pivotPos.set(pPos.x, pPos.y + 1.45, pPos.z);
 
-            // Posição ideal da câmera sem obstáculos
             const horizDist = Math.cos(camState.pitch) * camState.desiredDist;
             const vertOffset = Math.sin(camState.pitch) * camState.desiredDist;
 
@@ -204,7 +258,6 @@ def get_js_camera_mobile() -> str:
                 pivotPos.z + Math.cos(camState.yaw) * horizDist
             );
 
-            // Dispara raio do ombro do jogador até a câmera ideal para detectar parede ou teto
             rayDir.subVectors(idealCamPos, pivotPos);
             const maxRayDist = rayDir.length();
             let safeDist = camState.desiredDist;
@@ -217,18 +270,15 @@ def get_js_camera_mobile() -> str:
 
                 const hits = raycaster.intersectObjects(collidableMeshes, false);
                 if (hits.length > 0) {
-                    // Aproxima a câmera 0.35m antes da parede/teto para não atravessar a geometria
                     safeDist = Math.max(0.95, hits[0].distance - 0.35);
                 }
             }
 
-            // Evita também que a câmera afunde abaixo do piso (Y = 0.45)
             const minCamY = 0.45;
             if (pivotPos.y + Math.sin(camState.pitch) * safeDist < minCamY) {
                 safeDist = Math.max(0.95, (minCamY - pivotPos.y) / Math.max(0.15, Math.sin(camState.pitch)));
             }
 
-            // Suavização rápida ao aproximar (evita clipping) e suave ao afastar
             const lerpSpeed = safeDist < camState.currentDist ? 22.0 : 9.0;
             camState.currentDist += (safeDist - camState.currentDist) * Math.min(1, lerpSpeed * dt);
 
@@ -242,7 +292,12 @@ def get_js_camera_mobile() -> str:
             );
             camera.lookAt(pivotPos);
 
-            // Sincroniza ângulo da câmera caso o controle de movimento esquerdo use o yaw da câmera
+            // SINCRONIZAÇÃO CRÍTICA: alimenta pState.camYaw para que W/A/S/D e o Analógico Esquerdo
+            // movam o personagem exatamente na direção em que a câmera está apontando!
+            if (pState) {
+                pState.camYaw = camState.yaw;
+                pState.camPitch = camState.pitch;
+            }
             if (window.CAMPUS) {
                 window.CAMPUS.cameraYaw = camState.yaw;
             }
