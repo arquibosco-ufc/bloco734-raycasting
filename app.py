@@ -3443,21 +3443,7 @@ Obrigado por jogar!`
   }
 
   bindXboxStick(document.getElementById('stick-walk'), (x, y) => { analog.moveX = x; analog.moveY = y; });
-  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
-
-  window.addEventListener('mousemove', (e) => {
-    if (!gameStarted || !isDragging || isPaused || inCoffeeCutscene || inDanceCutscene || isDead || inQuizModal || inSummaryModal) return;
-    const dx = e.clientX - lastMX;
-    const dy = e.clientY - lastMY;
-    lastMX = e.clientX; lastMY = e.clientY;
-    pState.camYaw -= dx * 0.0065;
-    pState.camPitch = Math.max(0.05, Math.min(1.25, pState.camPitch + dy * 0.0055));
-  });
-  canvas.addEventListener('wheel', (e) => {
-    if (!gameStarted) return;
-    e.preventDefault();
-    pState.camDist = Math.max(3.4, Math.min(18.0, pState.camDist + e.deltaY * 0.005));
-  }, { passive: false });
+  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });  
 
   function tentarPular() {
     if (pState.climbing) return;
