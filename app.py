@@ -707,9 +707,6 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
     <div id="stick-walk" style="position:absolute;left:20px;bottom:68px;width:116px;height:116px;border-radius:50%;background:rgba(15,23,42,0.55);border:2px solid rgba(56,189,248,0.65);pointer-events:auto;touch-action:none;">
       <div class="knob" style="position:relative;left:35px;top:35px;width:42px;height:42px;border-radius:50%;background:rgba(56,189,248,0.9);box-shadow:0 4px 12px rgba(0,0,0,0.45);"></div>
     </div>
-    <div id="stick-look" style="position:absolute;right:20px;bottom:68px;width:116px;height:116px;border-radius:50%;background:rgba(15,23,42,0.55);border:2px solid rgba(167,139,250,0.65);pointer-events:auto;touch-action:none;">
-      <div class="knob" style="position:relative;left:35px;top:35px;width:42px;height:42px;border-radius:50%;background:rgba(167,139,250,0.9);box-shadow:0 4px 12px rgba(0,0,0,0.45);"></div>
-    </div>
   </div>
 
   <div id="hud-bottom-right">
@@ -832,7 +829,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
         <div class="act-block">
           <h4>🎮 Controles Unificados</h4>
           <p>• <b>W A S D / Setas / Analógico Esq.:</b> Caminhar (encoste na <b>Escada Lateral X=59.35, Z=24</b> e suba direto ao telhado!).<br/>
-             • <b>Arrastar Mouse / Roda / Analógico Dir.:</b> Girar câmera 360° e aplicar Zoom.<br/>
+             • <b>Arrastar Mouse / Roda / Deslizar na Tela / Pinça:</b> Girar câmera 360° e aplicar Zoom.<br/>
              • <b>[E] Interagir:</b> Coleta itens das mesas, fala com <b>Prof. Creto</b> (X=9.5, Z=22.2), toma café na ilha (X=35.8, Z=18.8), entra/sai do <b>Lab. de Asfalto</b> pela porta nos fundos, aciona Totens 3D ou inspeciona bancadas e monumentos.<br/>
              • <b>[R] Escalar Árvore/Poste:</b> Sobe em árvores ou postes (no celular, use o <b>Analógico Esquerdo</b> para subir/descer e equilibrar; no PC use <b>W/S</b> e <b>A/D</b>; solte com <b>R</b> ou <b>Espaço</b>).<br/>
              • <b>[P] Modo Foto:</b> Primeiro <b>[P]</b> abre o visor; segundo <b>[P]</b> registra a foto e encerra o modo foto.<br/>
@@ -3445,7 +3442,6 @@ Obrigado por jogar!`
   }
 
   bindXboxStick(document.getElementById('stick-walk'), (x, y) => { analog.moveX = x; analog.moveY = y; });
-  bindXboxStick(document.getElementById('stick-look'), (x, y) => { analog.lookX = x; analog.lookY = y; });
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
   window.addEventListener('mousemove', (e) => {
@@ -4308,11 +4304,9 @@ Obrigado por jogar!`
     );
     if (shakeTimer > 0) {
       shakeTimer -= dt;
-      camPos.x += (Math.random() - 0.5) * 0.25;
-      camPos.y += (Math.random() - 0.5) * 0.25;
+      perspCamera.position.x += (Math.random() - 0.5) * 0.25;
+      perspCamera.position.y += (Math.random() - 0.5) * 0.25;
     }
-    perspCamera.position.lerp(camPos, 0.22);
-    perspCamera.lookAt(target);
 
     renderActiveCamera();
   }
