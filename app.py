@@ -968,6 +968,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
   renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;
 
   const scene = new THREE.Scene();
   const perspCamera = new THREE.PerspectiveCamera(58, wrapper.clientWidth / wrapper.clientHeight, 0.1, 260);
@@ -3695,12 +3696,19 @@ Obrigado por jogar!`
   const clock = new THREE.Clock();
   let timerAccum = 0;
   atualizarIluminacaoCena();
+  const isoClipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.55);
 
   function renderActiveCamera() {
     if (projMode === 'perspectiva') {
+      renderer.clippingPlanes = [];
       renderer.render(scene, perspCamera);
       return;
     }
+
+    // Fatiamento horizontal 2.35m acima dos pés do jogador (corta telhado, lab, refeitório e abrigo)
+    isoClipPlane.constant = pState.pos.y + 2.35;
+    renderer.clippingPlanes = [isoClipPlane];
+    
     const target = new THREE.Vector3(pState.pos.x, pState.pos.y + 1.4, pState.pos.z);
     const dist = 28;
     orthoCamera.position.set(
