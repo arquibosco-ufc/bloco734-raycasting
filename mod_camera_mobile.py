@@ -199,9 +199,9 @@ def get_js_camera_mobile() -> str:
             const vertOffset = Math.sin(camState.pitch) * camState.desiredDist;
 
             idealCamPos.set(
-                pivotPos.x - Math.sin(camState.yaw) * horizDist,
+                pivotPos.x + Math.sin(camState.yaw) * horizDist,
                 pivotPos.y + vertOffset,
-                pivotPos.z - Math.cos(camState.yaw) * horizDist
+                pivotPos.z + Math.cos(camState.yaw) * horizDist
             );
 
             // Dispara raio do ombro do jogador até a câmera ideal para detectar parede ou teto
@@ -236,9 +236,9 @@ def get_js_camera_mobile() -> str:
             const finalVert = Math.sin(camState.pitch) * camState.currentDist;
 
             camera.position.set(
-                pivotPos.x - Math.sin(camState.yaw) * finalHoriz,
+                pivotPos.x + Math.sin(camState.yaw) * finalHoriz,
                 pivotPos.y + finalVert,
-                pivotPos.z - Math.cos(camState.yaw) * finalHoriz
+                pivotPos.z + Math.cos(camState.yaw) * finalHoriz
             );
             camera.lookAt(pivotPos);
 
