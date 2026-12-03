@@ -147,6 +147,16 @@ def get_js_estadio() -> str:
                 const insideZ = pPos.z > st.minZ - R && pPos.z < st.maxZ + R;
                 if (!insideX || !insideZ) continue;
 
+                // Só sobrescrever Y se o jogador estiver DENTRO da área da arquibancada
+                const inStandArea = pPos.x > STAND_X - STEP_WIDTH * 0.5 - 2 &&
+                                    pPos.x < STAND_X + STEP_WIDTH * 0.5 + 2 &&
+                                    pPos.z > STAND_Z - 1 &&
+                                    pPos.z < STAND_Z + 4;
+                if (!inStandArea) {
+                    activeStep = null;
+                    currentStandY = FLOOR_Y;
+                    return;   // não mexe no Y do player
+                }
                 const heightDiff = st.topY - currentStandY;
                 if (heightDiff <= 0.55) {
                     if (!targetStep || st.topY > targetStep.topY) targetStep = st;
@@ -520,7 +530,7 @@ def get_js_estadio() -> str:
             const pPos = (pState && pState.pos) ? pState.pos : player.position;
             const yaw = pState ? pState.yaw : player.rotation.y;
 
-            updateBleachers(dt, pPos);
+          //  updateBleachers(dt, pPos);
 
             if (!ballMesh) return;
 
