@@ -80,6 +80,24 @@ st.markdown(
     @media (pointer: coarse), (max-width: 900px) {
       #xbox-sticks { display: block; }
     }
+    @media (pointer: coarse), (max-width: 900px) {
+  /* Esconde por padrão os botões contextuais */
+  #btn-creto, #btn-interact, #btn-climb, #btn-photo,
+  #btn-grab-mobile { display: none !important; }
+
+  /* Só aparecem quando o <body> receber a classe de contexto */
+  body.ctx-creto    #btn-creto    { display: inline-flex !important; }
+  body.ctx-interact #btn-interact { display: inline-flex !important; }
+  body.ctx-climb    #btn-climb    { display: inline-flex !important; }
+  body.ctx-photo    #btn-photo    { display: inline-flex !important; }
+
+  /* Esconde controles de projeção no mobile */
+  #btn-vp, #btn-iso { display: none !important; }
+
+  /* Reduz poluição: só 4 fixos no mobile */
+  #hud-bottom-right { gap: 4px; max-width: 46vw; flex-wrap: wrap; }
+  .action-btn { padding: 6px 7px; font-size: 10.5px; }
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -1957,6 +1975,14 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
       motivo: isDead ? "Game Over" : "Encerrou Sessão",
       criado_em: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     };
+    // ---- Hooks de contexto para botões mobile ----
+document.body.classList.toggle('ctx-creto',
+    typeof cretoPos !== 'undefined' && pPos.distanceTo(cretoPos) < 3.0);
+document.body.classList.toggle('ctx-climb',
+    typeof nearClimbable !== 'undefined' && nearClimbable);
+document.body.classList.toggle('ctx-interact',
+    typeof activeInteractable !== 'undefined' && !!activeInteractable);
+document.body.classList.toggle('ctx-photo', photoMode === true);
 
     const atual = lerRankingLocal();
     atual.push(registro);
@@ -3356,6 +3382,22 @@ Obrigado por jogar!`
           try { if (fn(e) === true) return; } catch (err) { console.error('[CAMPUS keydown]', err); }
         }
       }
+      window.CAMPUS = window.CAMPUS || {};
+window.CAMPUS.restoreEnergy = (amount) => {
+    energy = Math.min(100, energy + amount);
+    atualizarHUD();
+};
+window.CAMPUS.addBiophilia = (amount) => {
+    // se biophilia existir como variável no app.py:
+    // biophilia = Math.min(100, biophilia + amount);
+    // atualizarBiofiliaHUD();
+    // ou dispatch para mod_biofilia:
+    window.dispatchEvent(new CustomEvent('campus:addBiophilia', { detail: { amount } }));
+};
+window.CAMPUS.takeCoffee = () => {
+    // Reaproveite exatamente a mesma rotina que o café do laboratório usa:
+    // ex.: iniciarCutsceneCafe(); / inCoffeeCutscene = true; coffeeTimer = ...;
+};
     if (k === 'q' || k === 'tab') {
       e.preventDefault();
       togglePauseModal();
