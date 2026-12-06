@@ -77,26 +77,24 @@ st.markdown(
         padding-top: 6px;
         border-top: 1px solid rgba(148, 163, 184, 0.25);
     }
-    @media (pointer: coarse), (max-width: 900px) {
+        @media (pointer: coarse), (max-width: 900px) {
       #xbox-sticks { display: block; }
+
+      /* Botões contextuais: escondidos até o body receber .ctx-* */
+      #btn-creto, #btn-interact, #btn-climb, #btn-photo,
+      #btn-grab-mobile { display: none !important; }
+
+      body.ctx-creto    #btn-creto    { display: inline-flex !important; }
+      body.ctx-interact #btn-interact { display: inline-flex !important; }
+      body.ctx-climb    #btn-climb    { display: inline-flex !important; }
+      body.ctx-photo    #btn-photo    { display: inline-flex !important; }
+
+      /* Projeção só no desktop */
+      #btn-vp, #btn-iso { display: none !important; }
+
+      #hud-bottom-right { gap: 4px; max-width: 46vw; flex-wrap: wrap; }
+      .action-btn { padding: 6px 7px; font-size: 10.5px; }
     }
-  /* Esconde por padrão os botões contextuais */
-  #btn-creto, #btn-interact, #btn-climb, #btn-photo,
-  #btn-grab-mobile { display: none !important; }
-
-  /* Só aparecem quando o <body> receber a classe de contexto */
-  body.ctx-creto    #btn-creto    { display: inline-flex !important; }
-  body.ctx-interact #btn-interact { display: inline-flex !important; }
-  body.ctx-climb    #btn-climb    { display: inline-flex !important; }
-  body.ctx-photo    #btn-photo    { display: inline-flex !important; }
-
-  /* Esconde controles de projeção no mobile */
-  #btn-vp, #btn-iso { display: none !important; }
-
-  /* Reduz poluição: só 4 fixos no mobile */
-  #hud-bottom-right { gap: 4px; max-width: 46vw; flex-wrap: wrap; }
-  .action-btn { padding: 6px 7px; font-size: 10.5px; }
-}
 </style>
 """,
     unsafe_allow_html=True,
