@@ -213,7 +213,18 @@ def get_js_estadio() -> str:
         // ==========================================
         const floodLights = [];
         const floodBulbs = [];
-        let floodOn = true;
+        let floodOn = false;
+        let floodManualOverrideUntil = 0; // <<< toggle manual expira em 60s
+        function isSceneDark() {
+            const bg = scene.background;
+            return Boolean(bg && bg.isColor && (bg.r + bg.g + bg.b) < 0.5);
+        }
+        
+        function applyFloodState() {
+            floodLights.forEach(s => { s.visible = floodOn; });
+            floodBulbs.forEach(b => b.color.setHex(floodOn ? 0xfef9c3 : 0x334155));
+        }
+
 
         [
             [CAMPO_X - 11.8, CAMPO_Z - 5.6],
@@ -248,6 +259,7 @@ def get_js_estadio() -> str:
             scene.add(spot, spot.target);
             floodLights.push(spot);
         });
+        applyFloodState();   // aplica estado inicial (apagado)
 
         const switchPost = new THREE.Mesh(
             new THREE.BoxGeometry(0.55, 1.25, 0.55),
@@ -462,6 +474,7 @@ def get_js_estadio() -> str:
 
             if (e.code === 'KeyE' && pPos.distanceTo(switchPost.position) < 2.4) {
                 floodOn = !floodOn;
+                floodManualOverrideUntil = performance.now() + 60000; // respeita escolha por 1min
                 floodLights.forEach(s => { s.visible = floodOn; });
                 floodBulbs.forEach(b => b.color.setHex(floodOn ? 0xfef9c3 : 0x334155));
                 arenaHud.textContent = floodOn ? '💡 Refletores LIGADOS!' : '🌑 Refletores DESLIGADOS.';
@@ -526,6 +539,14 @@ def get_js_estadio() -> str:
             const dt = Math.min((now - lastT) / 1000, 0.05);
             const elapsed = now * 0.001;
             lastT = now;
+
+            if (performance.now() > floodManualOverrideUntil) {
+            const shouldBeOn = isSceneDark();
+            if (shouldBeOn !== floodOn) {
+                floodOn = shouldBeOn;
+                applyFloodState();
+            }
+        }
 
             const pPos = (pState && pState.pos) ? pState.pos : player.position;
             const yaw = pState ? pState.yaw : player.rotation.y;
