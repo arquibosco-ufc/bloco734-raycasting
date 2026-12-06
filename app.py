@@ -4284,23 +4284,7 @@ window.CAMPUS.takeCoffee = () => {
     if (attackTimer > 0) {
       attackTimer -= dt;
       player.bD.rotation.x = -Math.PI * 0.72 * Math.sin((attackTimer / 0.36) * Math.PI);
-    }
-
-    // Colisão do monstro com bancadas/máquinas do lab
-    // IMPORTANTE: labMonsterGroup.position está em LOCAL (é filho de labGroup em 48,0.2,36.5)
-    // colidirComLab espera WORLD (usa labColisoes em coords absolutas) → precisamos converter
-    if (labMonsterActive && labGroup.visible && typeof colidirComLab === 'function') {
-        const mWorldPos = new THREE.Vector3(
-            labX + labMonsterGroup.position.x,
-            0.2 + labMonsterGroup.position.y,
-            labZ + labMonsterGroup.position.z
-        );
-        if (colidirComLab(mWorldPos, 0.40)) {
-            // Aplica a posição corrigida de volta em LOCAL
-            labMonsterGroup.position.x = mWorldPos.x - labX;
-            labMonsterGroup.position.z = mWorldPos.z - labZ;
-        }
-    }
+    }  
 
     // Mini-Quest Travessia da Faixa de Pedestres (X=25..29, Z=1..11.5)
     if (!insideLabAsfalto && pState.pos.x >= 25.0 && pState.pos.x <= 29.0 && pState.pos.z < 5.5 && pState.pos.y < 1.5) {
