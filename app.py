@@ -4255,31 +4255,51 @@ window.CAMPUS.takeCoffee = () => {
         labMonsterGroup.rotation.y = Math.atan2(toPlayerLab.x, toPlayerLab.z);
         labMonsterGroup.position.y = 0.14 + Math.abs(Math.sin(elapsed * 7.0)) * 0.12;
       } else {
-        // Hit Kill ao encostar no monstro!
-        labMonsterActive = false;
-        labMonsterGroup.visible = false;
-        insideLabAsfalto = false;
-        labGroup.visible = false;
-        if (survivalMode) {
-          energy = 0;
-          isDead = true;
-          document.getElementById('gameover-reason').textContent = "💀 HIT KILL! O experimento do armário alcançou você no Laboratório de Asfalto!";
-          document.getElementById('gameover-modal').style.display = 'flex';
-          renderizarTabelaRanking('ranking-list-go');
-        } else {
-          SoundEngine.playScare();
-          pState.pos.set(backdoorPos.x, 0.2, 53.8);
-          doorGraceTimer = 2.8;
-          energy = 10;
-          atualizarHUD();
-          mostrarAlerta("💀 HIT KILL! O monstro te pegou no laboratório e te arremessou para fora! (Ative Sobrevivência para Game Over)", "alert-danger", 3600, "monstro");
+        // ✅ DANO (não mata instantaneamente) + knockback
+        if (pState.damageCooldown <= 0) {
+            const dano = survivalMode ? 40 : 25;
+            energy = Math.max(0, energy - dano);
+            pState.damageCooldown = 1.4;      // 1.4s de invencibilidade após o golpe
+    
+            SoundEngine.playScare();
+            shakeTimer = 0.35;
+            mostrarAlerta(`💥 O monstro te acertou! -${dano} vida`, "alert-danger", 1800, "monstro");
+            atualizarHUD();
+    
+            // Empurrão (knockback) — não teleporta, mas afasta
+            pState.velX = -toPlayerLab.x * 8.0;
+            pState.velZ = -toPlayerLab.z * 8.0;
+    
+            if (energy <= 0) {
+                isDead = true;
+                document.getElementById('gameover-reason').textContent =
+                    "💀 Você foi derrotado pelo experimento do Laboratório de Asfalto!";
+                document.getElementById('gameover-modal').style.display = 'flex';
+                renderizarTabelaRanking('ranking-list-go');
+            }
         }
-      }
-    }      
+    }
+    
 
     if (attackTimer > 0) {
       attackTimer -= dt;
       player.bD.rotation.x = -Math.PI * 0.72 * Math.sin((attackTimer / 0.36) * Math.PI);
+    }
+
+    // Colisão do monstro com bancadas/máquinas do lab
+    // IMPORTANTE: labMonsterGroup.position está em LOCAL (é filho de labGroup em 48,0.2,36.5)
+    // colidirComLab espera WORLD (usa labColisoes em coords absolutas) → precisamos converter
+    if (labMonsterActive && labGroup.visible && typeof colidirComLab === 'function') {
+        const mWorldPos = new THREE.Vector3(
+            labX + labMonsterGroup.position.x,
+            0.2 + labMonsterGroup.position.y,
+            labZ + labMonsterGroup.position.z
+        );
+        if (colidirComLab(mWorldPos, 0.40)) {
+            // Aplica a posição corrigida de volta em LOCAL
+            labMonsterGroup.position.x = mWorldPos.x - labX;
+            labMonsterGroup.position.z = mWorldPos.z - labZ;
+        }
     }
 
     // Mini-Quest Travessia da Faixa de Pedestres (X=25..29, Z=1..11.5)
