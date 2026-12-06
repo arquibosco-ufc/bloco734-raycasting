@@ -4275,12 +4275,7 @@ window.CAMPUS.takeCoffee = () => {
           mostrarAlerta("💀 HIT KILL! O monstro te pegou no laboratório e te arremessou para fora! (Ative Sobrevivência para Game Over)", "alert-danger", 3600, "monstro");
         }
       }
-    }
-
-        // No bloco de update do monstro:
-    if (typeof colidirComLab === 'function') {
-        colidirComLab(monstro.position, 0.40);  // raio um pouco maior (monstro é maior)
-    }
+    }      
 
     if (attackTimer > 0) {
       attackTimer -= dt;
