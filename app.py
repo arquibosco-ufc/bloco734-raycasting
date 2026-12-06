@@ -3708,14 +3708,19 @@ window.CAMPUS.takeCoffee = () => {
     if (x >= 19.5 && x <= 34.5 && z >= 19.3 && z <= 25.3) return 0.42;
     return z >= ROAD_Z_MAX ? 0.20 : 0.10;
   }
-      // ---- Hooks de contexto para botões mobile (executa todo frame) ----
-    document.body.classList.toggle('ctx-creto',
-        typeof cretoPos !== 'undefined' && cretoPos && pState.pos.distanceTo(cretoPos) < 3.0);
-    document.body.classList.toggle('ctx-climb',
-        typeof nearClimbable !== 'undefined' && nearClimbable === true);
-    document.body.classList.toggle('ctx-interact',
-        typeof activeInteractable !== 'undefined' && !!activeInteractable);
-    document.body.classList.toggle('ctx-photo', photoMode === true);
+         // ---- Hooks de contexto para botões mobile (versão defensiva) ----
+    if (typeof photoMode !== 'undefined') {
+        document.body.classList.toggle('ctx-photo', photoMode === true);
+    }
+    if (typeof cretoPos !== 'undefined' && cretoPos) {
+        document.body.classList.toggle('ctx-creto', pState.pos.distanceTo(cretoPos) < 3.0);
+    }
+    if (typeof nearClimbable !== 'undefined') {
+        document.body.classList.toggle('ctx-climb', nearClimbable === true);
+    }
+    if (typeof activeInteractable !== 'undefined') {
+        document.body.classList.toggle('ctx-interact', !!activeInteractable);
+    }
 
   // ============================================================================
   // 9. LOOP PRINCIPAL DE ANIMAÇÃO, CRONÔMETRO E FÍSICA
