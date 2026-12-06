@@ -77,23 +77,79 @@ st.markdown(
         padding-top: 6px;
         border-top: 1px solid rgba(148, 163, 184, 0.25);
     }
-        @media (pointer: coarse), (max-width: 900px) {
-      #xbox-sticks { display: block; }
+            @media (pointer: coarse), (max-width: 900px) {
+      /* ===== Joystick grande ===== */
+      #stick-walk {
+        width: 140px !important; height: 140px !important;
+        left: 18px !important; bottom: 82px !important;
+        border-width: 3px !important;
+        background: rgba(15,23,42,0.62) !important;
+      }
+      #stick-walk .knob {
+        width: 56px !important; height: 56px !important;
+        left: 42px !important; top: 42px !important;
+      }
 
-      /* Botões contextuais: escondidos até o body receber .ctx-* */
-      #btn-creto, #btn-interact, #btn-climb, #btn-photo,
+      /* ===== Esconder botões que NÃO são essenciais no mobile ===== */
+      #btn-vp, #btn-iso,
+      #btn-dance, #btn-lantern,
+      #btn-creto, #btn-climb, #btn-photo,
       #btn-grab-mobile { display: none !important; }
 
-      body.ctx-creto    #btn-creto    { display: inline-flex !important; }
-      body.ctx-interact #btn-interact { display: inline-flex !important; }
-      body.ctx-climb    #btn-climb    { display: inline-flex !important; }
-      body.ctx-photo    #btn-photo    { display: inline-flex !important; }
+      /* ===== Botões principais fixos: Jump + Attack ===== */
+      #hud-bottom-right {
+        gap: 14px !important;
+        max-width: none !important;
+        right: 18px !important; bottom: 20px !important;
+        flex-wrap: nowrap !important;
+      }
 
-      /* Projeção só no desktop */
-      #btn-vp, #btn-iso { display: none !important; }
+      #btn-jump, #btn-attack {
+        width: 76px !important; height: 76px !important;
+        border-radius: 50% !important;
+        font-size: 26px !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important; justify-content: center !important;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.55) !important;
+      }
+      #btn-jump   { background: rgba(30, 41, 59, 0.92) !important; border: 2px solid #93c5fd !important; }
+      #btn-attack { background: rgba(124, 45, 18, 0.92) !important; border: 2px solid #fb923c !important; }
 
-      #hud-bottom-right { gap: 4px; max-width: 46vw; flex-wrap: wrap; }
-      .action-btn { padding: 6px 7px; font-size: 10.5px; }
+      /* ===== Botão contextual [E]: grande, acima dos fixos ===== */
+      #btn-interact {
+        position: fixed !important;
+        right: 18px !important; bottom: 110px !important;
+        width: 88px !important; height: 88px !important;
+        border-radius: 50% !important;
+        font-size: 30px !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important; justify-content: center !important;
+        background: rgba(37, 99, 235, 0.92) !important;
+        border: 3px solid #60a5fa !important;
+        box-shadow: 0 6px 24px rgba(37, 99, 235, 0.6) !important;
+        z-index: 30 !important;
+        transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+      }
+      #btn-interact:active {
+        transform: scale(0.92) !important;
+        box-shadow: 0 3px 12px rgba(37, 99, 235, 0.8) !important;
+      }
+      /* Quando NÃO há nada perto, o [E] fica esmaecido */
+      body:not(.ctx-creto):not(.ctx-interact):not(.ctx-climb):not(.ctx-photo):not(.ctx-grab) #btn-interact {
+        opacity: 0.35 !important;
+        background: rgba(30, 41, 59, 0.85) !important;
+        border-color: #475569 !important;
+      }
+
+      /* ===== HUD superior compacta (esconde badges menos úteis) ===== */
+      #hud-top-left .hud-pill:first-child span:nth-child(n+5) { display: none !important; }
+      #hud-top-left { transform: scale(0.88); transform-origin: top left; }
+      #hud-top-right { transform: scale(0.82); transform-origin: top right; }
+
+      /* ===== Botões superiores menores ===== */
+      .hud-btn { padding: 6px 9px !important; font-size: 11px !important; }
     }
 </style>
 """,
@@ -3725,6 +3781,13 @@ window.CAMPUS.takeCoffee = () => {
 
   function executarInteracaoE() {
     if (!gameStarted || isPaused || inCoffeeCutscene || inDanceCutscene || isDead || inQuizModal || inSummaryModal) return;
+     // Se o contexto atual é "grab" (perto da bola), dispara a lógica do futebol
+    if (document.body.classList.contains('ctx-grab') &&
+        (!document.body.classList.contains('ctx-creto')) &&
+        (!document.body.classList.contains('ctx-climb'))) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
+      return;
+    }
 
     const alvo = encontrarInteracaoE();
     if (!alvo) {
@@ -3806,6 +3869,19 @@ window.CAMPUS.takeCoffee = () => {
     if (typeof activeInteractable !== 'undefined') {
         document.body.classList.toggle('ctx-interact', !!activeInteractable);
     }
+        // ============================================
+        // BOTÃO [E] CONTEXTUAL: muda ícone conforme o que está perto
+        // ============================================
+        const btnE = document.getElementById('btn-interact');
+        if (btnE) {
+          // Prioridade: creto > climb > photo > grab > interact genérico
+          if (document.body.classList.contains('ctx-creto'))         btnE.textContent = '🎓';
+          else if (document.body.classList.contains('ctx-climb'))    btnE.textContent = '🧗';
+          else if (document.body.classList.contains('ctx-photo'))    btnE.textContent = '📸';
+          else if (document.body.classList.contains('ctx-grab'))     btnE.textContent = '⚽';
+          else if (document.body.classList.contains('ctx-interact')) btnE.textContent = '🔍';
+          else                                                       btnE.textContent = '·';  // "nada perto"
+        }
 
   // ============================================================================
   // 9. LOOP PRINCIPAL DE ANIMAÇÃO, CRONÔMETRO E FÍSICA
@@ -3842,6 +3918,18 @@ window.CAMPUS.takeCoffee = () => {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.getElapsedTime();
+        // Contexto de grab no futebol (bola perto)
+    if (typeof ballMesh !== 'undefined' && ballMesh && ballMesh.visible) {
+      const pertoBola =
+        (typeof ballOwner !== 'undefined' && ballOwner === 'player') ||
+        (typeof ballOwner !== 'undefined' && (ballOwner === 'rival1' || ballOwner === 'rival2') &&
+         typeof rival1 !== 'undefined' && typeof rival2 !== 'undefined' &&
+         pState.pos.distanceTo(ballOwner === 'rival1' ? rival1.position : rival2.position) < 2.5) ||
+        (typeof ballOwner !== 'undefined' && ballOwner === 'none' && pState.pos.distanceTo(ballMesh.position) < 2.2);
+      document.body.classList.toggle('ctx-grab', pertoBola);
+    } else {
+      document.body.classList.remove('ctx-grab');
+    }
 
        // ============================================================
       // EXECUTA UPDATERS DOS PLUGINS
