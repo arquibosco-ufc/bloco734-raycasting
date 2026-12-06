@@ -138,6 +138,22 @@ def get_js_praca() -> str:
         glassGuard.position.set(0, 1.38, -3.8);
         pracaGroup.add(glassGuard);
 
+        interactables.push({
+    id: 'coffee_ru',
+    worldPos: new THREE.Vector3(BASE_X + 3.4, FLOOR_Y + 0.4, BASE_Z - 3.0),
+    radius: 1.8,
+    label: '[E] Pegar cafezinho do RU ☕',
+    action: () => {
+        if (window.CAMPUS && typeof window.CAMPUS.takeCoffee === 'function') {
+            window.CAMPUS.takeCoffee();
+            notify('☕ Café do RU! +Energia e +Biofilia');
+        } else {
+            window.dispatchEvent(new CustomEvent('campus:takeCoffee'));
+            notify('☕ Café do RU! (função takeCoffee não exposta)');
+        }
+    }
+});
+
         // Estação de Devolução de Bandejas (Direita: X = 4.8, Z = -3.8)
         const returnRack = new THREE.Mesh(
             new THREE.BoxGeometry(1.6, 1.35, 0.85),
@@ -146,6 +162,30 @@ def get_js_praca() -> str:
         returnRack.position.set(4.8, 0.75, -3.8);
         returnRack.castShadow = true;
         pracaGroup.add(returnRack);
+        // ==========================================
+// 2.B MÁQUINA DE CAFÉ DO RU (cópia do café do Lab)
+// ==========================================
+const coffeeMachine = new THREE.Mesh(
+    new THREE.BoxGeometry(0.66, 1.15, 0.55),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+);
+coffeeMachine.position.set(3.4, 0.75, -4.2);
+coffeeMachine.castShadow = true;
+pracaGroup.add(coffeeMachine);
+
+const coffeeScreen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.24, 0.02),
+    new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+);
+coffeeScreen.position.set(0, 0.28, 0.29);
+coffeeMachine.add(coffeeScreen);
+
+const coffeeSpout = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.04, 0.18, 6),
+    new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9 })
+);
+coffeeSpout.position.set(0, -0.18, 0.30);
+coffeeMachine.add(coffeeSpout);
 
         // Mesas com Bancos (2 fileiras de 3 mesas)
         const tablePositions = [
