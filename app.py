@@ -4279,7 +4279,7 @@ window.CAMPUS.takeCoffee = () => {
             }
         }
     }
-    
+    }
 
     if (attackTimer > 0) {
       attackTimer -= dt;
