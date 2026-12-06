@@ -138,9 +138,14 @@ def get_js_praca() -> str:
         glassGuard.position.set(0, 1.38, -3.8);
         pracaGroup.add(glassGuard);
        
-        returnRack.position.set(4.8, 0.75, -3.8);
-        returnRack.castShadow = true;
-        pracaGroup.add(returnRack);
+                // Estação de Devolução de Bandejas (Direita: X = 4.8, Z = -3.8)
+                const returnRack = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.6, 1.35, 0.85),
+                    new THREE.MeshStandardMaterial({ color: 0x475569 })
+                );
+                returnRack.position.set(4.8, 0.75, -3.8);
+                returnRack.castShadow = true;
+                pracaGroup.add(returnRack);
         // ==========================================
 // 2.B MÁQUINA DE CAFÉ DO RU (cópia do café do Lab)
 // ==========================================
@@ -234,23 +239,7 @@ coffeeMachine.add(coffeeSpout);
                 colidiu = true;
             }
             return colidiu;
-        }
-                // ✅ Interação do café do RU (agora DEPOIS da declaração do array)
-        interactables.push({
-            id: 'coffee_ru',
-            worldPos: new THREE.Vector3(BASE_X + 3.4, FLOOR_Y + 0.4, BASE_Z - 3.0),
-            radius: 1.8,
-            label: '[E] Pegar cafezinho do RU ☕',
-            action: () => {
-                if (window.CAMPUS && typeof window.CAMPUS.takeCoffee === 'function') {
-                    window.CAMPUS.takeCoffee();
-                    notify('☕ Café do RU! +Energia e +Biofilia');
-                } else {
-                    window.dispatchEvent(new CustomEvent('campus:takeCoffee'));
-                    notify('☕ Café do RU! (função takeCoffee não exposta)');
-                }
-            }
-        });
+        }        
 
         // Bandeja na mão do jogador
         const playerTray = new THREE.Group();
@@ -347,6 +336,23 @@ coffeeMachine.add(coffeeSpout);
                 }
             });
         });
+
+                // ✅ Café do RU (DEPOIS do array existir — sem TDZ)
+                interactables.push({
+                    id: 'coffee_ru',
+                    worldPos: new THREE.Vector3(BASE_X + 3.4, FLOOR_Y + 0.4, BASE_Z - 3.0),
+                    radius: 1.8,
+                    label: '[E] Pegar cafezinho do RU ☕',
+                    action: () => {
+                        if (window.CAMPUS && typeof window.CAMPUS.takeCoffee === 'function') {
+                            window.CAMPUS.takeCoffee();
+                            notify('☕ Café do RU! +Energia e +Biofilia');
+                        } else {
+                            window.dispatchEvent(new CustomEvent('campus:takeCoffee'));
+                            notify('☕ Café do RU! (função takeCoffee não exposta)');
+                        }
+                    }
+                });
 
         let activeInteractable = null;
         window.addEventListener('keydown', (e) => {
