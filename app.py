@@ -80,7 +80,6 @@ st.markdown(
     @media (pointer: coarse), (max-width: 900px) {
       #xbox-sticks { display: block; }
     }
-    @media (pointer: coarse), (max-width: 900px) {
   /* Esconde por padrão os botões contextuais */
   #btn-creto, #btn-interact, #btn-climb, #btn-photo,
   #btn-grab-mobile { display: none !important; }
@@ -1974,15 +1973,7 @@ def gerar_html_jogo_webgl(modo_noite=False, ativar_sol=True, ativar_spots=True):
       missoes: montarResumoMissoes(),
       motivo: isDead ? "Game Over" : "Encerrou Sessão",
       criado_em: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-    };
-    // ---- Hooks de contexto para botões mobile ----
-document.body.classList.toggle('ctx-creto',
-    typeof cretoPos !== 'undefined' && pPos.distanceTo(cretoPos) < 3.0);
-document.body.classList.toggle('ctx-climb',
-    typeof nearClimbable !== 'undefined' && nearClimbable);
-document.body.classList.toggle('ctx-interact',
-    typeof activeInteractable !== 'undefined' && !!activeInteractable);
-document.body.classList.toggle('ctx-photo', photoMode === true);
+    };  
 
     const atual = lerRankingLocal();
     atual.push(registro);
@@ -3717,6 +3708,14 @@ window.CAMPUS.takeCoffee = () => {
     if (x >= 19.5 && x <= 34.5 && z >= 19.3 && z <= 25.3) return 0.42;
     return z >= ROAD_Z_MAX ? 0.20 : 0.10;
   }
+      // ---- Hooks de contexto para botões mobile (executa todo frame) ----
+    document.body.classList.toggle('ctx-creto',
+        typeof cretoPos !== 'undefined' && cretoPos && pState.pos.distanceTo(cretoPos) < 3.0);
+    document.body.classList.toggle('ctx-climb',
+        typeof nearClimbable !== 'undefined' && nearClimbable === true);
+    document.body.classList.toggle('ctx-interact',
+        typeof activeInteractable !== 'undefined' && !!activeInteractable);
+    document.body.classList.toggle('ctx-photo', photoMode === true);
 
   // ============================================================================
   // 9. LOOP PRINCIPAL DE ANIMAÇÃO, CRONÔMETRO E FÍSICA
