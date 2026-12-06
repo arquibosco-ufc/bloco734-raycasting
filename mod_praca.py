@@ -137,28 +137,7 @@ def get_js_praca() -> str:
         );
         glassGuard.position.set(0, 1.38, -3.8);
         pracaGroup.add(glassGuard);
-
-        interactables.push({
-    id: 'coffee_ru',
-    worldPos: new THREE.Vector3(BASE_X + 3.4, FLOOR_Y + 0.4, BASE_Z - 3.0),
-    radius: 1.8,
-    label: '[E] Pegar cafezinho do RU ☕',
-    action: () => {
-        if (window.CAMPUS && typeof window.CAMPUS.takeCoffee === 'function') {
-            window.CAMPUS.takeCoffee();
-            notify('☕ Café do RU! +Energia e +Biofilia');
-        } else {
-            window.dispatchEvent(new CustomEvent('campus:takeCoffee'));
-            notify('☕ Café do RU! (função takeCoffee não exposta)');
-        }
-    }
-});
-
-        // Estação de Devolução de Bandejas (Direita: X = 4.8, Z = -3.8)
-        const returnRack = new THREE.Mesh(
-            new THREE.BoxGeometry(1.6, 1.35, 0.85),
-            new THREE.MeshStandardMaterial({ color: 0x475569 })
-        );
+       
         returnRack.position.set(4.8, 0.75, -3.8);
         returnRack.castShadow = true;
         pracaGroup.add(returnRack);
@@ -202,6 +181,8 @@ coffeeMachine.add(coffeeSpout);
             tbl.receiveShadow = true;
             pracaGroup.add(tbl);
 
+            
+
             const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.75, 0.28), benchMat);
             leg.position.set(tx, 0.45, tz);
             pracaGroup.add(leg);
@@ -212,6 +193,63 @@ coffeeMachine.add(coffeeSpout);
                 bench.castShadow = true;
                 pracaGroup.add(bench);
             });
+        });
+                // ==========================================
+        // 2.C COLISÃO COM AS MESAS DO REFEITÓRIO
+        // ==========================================
+        // Cada mesa + bancos ocupa um bloco AABB em X/Z.
+        // Tampo: X ±1.0, Z ±0.525  •  Bancos: X ±0.95, Z ±0.99
+        // Caixa efetiva de colisão: X ±1.1, Z ±1.1 (com folga)
+        const MESA_MEIA_X = 1.1;
+        const MESA_MEIA_Z = 1.1;
+        const RAIO_JOGADOR = 0.34;
+
+        function colidirMesasRefeitorio(pp) {
+            // Não colidir enquanto o jogador está sentado comendo
+            if (mealState.eatingTimer > 0) return false;
+
+            let colidiu = false;
+            for (const [tx, tz] of tablePositions) {
+                const cx = BASE_X + tx;
+                const cz = BASE_Z + tz;
+
+                const dentroX = pp.x > cx - MESA_MEIA_X - RAIO_JOGADOR &&
+                                pp.x < cx + MESA_MEIA_X + RAIO_JOGADOR;
+                const dentroZ = pp.z > cz - MESA_MEIA_Z - RAIO_JOGADOR &&
+                                pp.z < cz + MESA_MEIA_Z + RAIO_JOGADOR;
+                if (!dentroX || !dentroZ) continue;
+
+                // Empurra pela face mais próxima (menor penetração)
+                const penEsq = (pp.x + RAIO_JOGADOR) - (cx - MESA_MEIA_X);
+                const penDir = (cx + MESA_MEIA_X) - (pp.x - RAIO_JOGADOR);
+                const penFrente = (pp.z + RAIO_JOGADOR) - (cz - MESA_MEIA_Z);
+                const penTras = (cz + MESA_MEIA_Z) - (pp.z - RAIO_JOGADOR);
+                const menor = Math.min(penEsq, penDir, penFrente, penTras);
+
+                if (menor === penEsq)        pp.x = cx - MESA_MEIA_X - RAIO_JOGADOR;
+                else if (menor === penDir)   pp.x = cx + MESA_MEIA_X + RAIO_JOGADOR;
+                else if (menor === penFrente) pp.z = cz - MESA_MEIA_Z - RAIO_JOGADOR;
+                else                          pp.z = cz + MESA_MEIA_Z + RAIO_JOGADOR;
+
+                colidiu = true;
+            }
+            return colidiu;
+        }
+                // ✅ Interação do café do RU (agora DEPOIS da declaração do array)
+        interactables.push({
+            id: 'coffee_ru',
+            worldPos: new THREE.Vector3(BASE_X + 3.4, FLOOR_Y + 0.4, BASE_Z - 3.0),
+            radius: 1.8,
+            label: '[E] Pegar cafezinho do RU ☕',
+            action: () => {
+                if (window.CAMPUS && typeof window.CAMPUS.takeCoffee === 'function') {
+                    window.CAMPUS.takeCoffee();
+                    notify('☕ Café do RU! +Energia e +Biofilia');
+                } else {
+                    window.dispatchEvent(new CustomEvent('campus:takeCoffee'));
+                    notify('☕ Café do RU! (função takeCoffee não exposta)');
+                }
+            }
         });
 
         // Bandeja na mão do jogador
@@ -464,6 +502,14 @@ coffeeMachine.add(coffeeSpout);
                 if (d < item.radius && d < bestDist) {
                     bestDist = d;
                     activeInteractable = item;
+                }
+            }
+                        // ✅ Aplica colisão com as mesas do refeitório
+            if (colidirMesasRefeitorio(pPos)) {
+                // Sincroniza o mesh visual (caso app.py não sincronize automaticamente)
+                if (pState && pState.pos && pState.pos !== player.position) {
+                    player.position.x = pState.pos.x;
+                    player.position.z = pState.pos.z;
                 }
             }
             if (activeInteractable && mealState.eatingTimer <= 0) {
