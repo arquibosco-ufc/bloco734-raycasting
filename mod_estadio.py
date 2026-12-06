@@ -319,6 +319,83 @@ def get_js_estadio() -> str:
             { id: 'rival2', mesh: rival2, homeOffsetZ: 2.0, passCooldown: 0 }
         ];
 
+        // =====================================================================
+// 2.A BOTÃO CONTEXTUAL DE GRAB [G] PARA TOQUE
+// =====================================================================
+const grabBtnMobile = document.createElement('button');
+grabBtnMobile.type = 'button';
+grabBtnMobile.id = 'btn-grab-mobile';
+grabBtnMobile.textContent = '⚽ G';
+grabBtnMobile.style.cssText = `
+  position: fixed; right: 18px; bottom: 152px;
+  width: 66px; height: 66px; border-radius: 50%;
+  background: rgba(15, 23, 42, 0.88); color: #fde047;
+  border: 2px solid #facc15; font-size: 20px; font-weight: 900;
+  display: none; z-index: 9996; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+`;
+document.body.appendChild(grabBtnMobile);
+grabBtnMobile.addEventListener('click', (e) => {
+  e.preventDefault();
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
+});
+
+const isTouch = () => window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// =====================================================================
+// 2.B BEBEDOURO AO LADO DO CAMPO (margem oeste)
+// =====================================================================
+const drinkingFountain = new THREE.Group();
+drinkingFountain.position.set(CAMPO_X - 13.6, FLOOR_Y, CAMPO_Z + 0.5);
+scene.add(drinkingFountain);
+
+const fBase = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.34, 0.46, 1.02, 12),
+  new THREE.MeshStandardMaterial({ color: 0x1e40af, metalness: 0.55, roughness: 0.35 })
+);
+fBase.position.y = 0.51; fBase.castShadow = true;
+drinkingFountain.add(fBase);
+
+const fBasin = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.36, 0.26, 0.22, 14),
+  new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.28 })
+);
+fBasin.position.y = 0.92;
+drinkingFountain.add(fBasin);
+
+const fNozzle = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.07, 0.09, 0.32, 8),
+  new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.7 })
+);
+fNozzle.position.set(0, 1.14, 0.06);
+fNozzle.rotation.x = Math.PI / 7;
+drinkingFountain.add(fNozzle);
+
+const fountainPrompt = document.createElement('div');
+fountainPrompt.style.cssText = `
+  position: fixed; bottom: 158px; left: 50%; transform: translateX(-50%);
+  background: rgba(8, 47, 73, 0.94); color: #7dd3fc; border: 1px solid #38bdf8;
+  padding: 7px 16px; border-radius: 999px; font-family: sans-serif;
+  font-size: 12.5px; font-weight: 700; display: none; z-index: 9995;
+  pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+`;
+document.body.appendChild(fountainPrompt);
+
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyE') return;
+  const pPos = (pState && pState.pos) ? pState.pos : player.position;
+  if (pPos.distanceTo(drinkingFountain.position) < 2.2) {
+    if (window.CAMPUS && typeof window.CAMPUS.restoreEnergy === 'function') {
+      window.CAMPUS.restoreEnergy(20);
+    }
+    if (window.CAMPUS && typeof window.CAMPUS.addBiophilia === 'function') {
+      window.CAMPUS.addBiophilia(5);
+    }
+    fountainPrompt.textContent = '💧 +20 vida, +5 biofilia';
+    setTimeout(() => { fountainPrompt.style.display = 'none'; }, 1400);
+  }
+});
+
         // HUDs da Partida
         const arenaHud = document.createElement('div');
         arenaHud.style.cssText = `
@@ -552,6 +629,24 @@ def get_js_estadio() -> str:
             const yaw = pState ? pState.yaw : player.rotation.y;
 
           //  updateBleachers(dt, pPos);
+          // --- Botões contextuais no mobile ---
+if (isTouch()) {
+    const showGrab =
+        ballOwner === 'player' ||
+        ((ballOwner === 'rival1' || ballOwner === 'rival2') &&
+         pPos.distanceTo(ballOwner === 'rival1' ? rival1.position : rival2.position) < 2.5) ||
+        (ballOwner === 'none' && pPos.distanceTo(ballMesh.position) < 2.2);
+    grabBtnMobile.style.display = showGrab ? 'block' : 'none';
+}
+
+// --- Prompt do bebedouro ---
+if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
+    fountainPrompt.textContent = '[E] Beber água (recupera vida + biofilia)';
+    fountainPrompt.style.display = 'block';
+} else if (fountainPrompt.textContent.startsWith('[E] Beber')) {
+    fountainPrompt.style.display = 'none';
+}
+          
 
             if (!ballMesh) return;
 
