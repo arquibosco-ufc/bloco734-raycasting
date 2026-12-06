@@ -2866,6 +2866,20 @@ Obrigado por jogar!`
   portaArmarioMesh.userData.totem = armarioAction;
   clickableTotems.push(portaArmarioMesh);
 
+    // ============================================================
+    // ARMADILHA DAS COIFAS DE EXAUSTÃO
+    // O monstro É a sujeira! Passar 4x por baixo das coifas → ele é aspirado e morre.
+    // ============================================================
+    const coifasLab = [
+    { x: labX - 5.2, z: labZ - 6.5, r: 2.4 },  // Coifa Noroeste
+    { x: labX - 5.2, z: labZ + 4.5, r: 2.4 },  // Coifa Sudoeste
+    { x: labX + 5.2, z: labZ - 6.5, r: 2.4 },  // Coifa Nordeste
+    { x: labX + 5.2, z: labZ + 4.5, r: 2.4 },  // Coifa Sudeste
+    ];
+    let monstroPassesCoifas = 0;     // quantas vezes já passou por baixo
+    let monstroSucaoTimer = 0;       // >0 = sendo sugado pra cima
+    let monstroSucaoCooldown = 0;    // >0 = não conta de novo (evita loop)
+
   // Porta interna de saída do Lab (encostada na parede sul interna lz = LAB_HALF_D - 0.15)
   const portaSaidaLocal = new THREE.Vector3(0, 1.15, LAB_HALF_D - 0.15);
   const portaSaidaMesh = addLabBox(1.6, 2.3, 0.24, new THREE.MeshStandardMaterial({
@@ -4241,46 +4255,122 @@ window.CAMPUS.takeCoffee = () => {
       if (attackTimer <= 0) player.bD.rotation.x *= 0.8;
     }
 
-    // IA do Monstro do Armário dentro do Laboratório de Asfalto
+        // ============================================================
+    // IA DO MONSTRO + ARMADILHA DAS COIFAS DE EXAUSTÃO
+    // ============================================================
     if (insideLabAsfalto && labMonsterActive) {
-      const mWorldX = labX + labMonsterGroup.position.x;
-      const mWorldZ = labZ + labMonsterGroup.position.z;
-      const toPlayerLab = new THREE.Vector3(pState.pos.x - mWorldX, 0, pState.pos.z - mWorldZ);
-      const distMonstro = toPlayerLab.length();
-      if (distMonstro > 0.95) {
-        toPlayerLab.normalize();
-        const velMonstro = 4.3; // Mais lento que o jogador andando (7.0) e correndo (10.8)
-        labMonsterGroup.position.x += toPlayerLab.x * velMonstro * dt;
-        labMonsterGroup.position.z += toPlayerLab.z * velMonstro * dt;
-        labMonsterGroup.rotation.y = Math.atan2(toPlayerLab.x, toPlayerLab.z);
-        labMonsterGroup.position.y = 0.14 + Math.abs(Math.sin(elapsed * 7.0)) * 0.12;
-      } else {
-        // ✅ DANO (não mata instantaneamente) + knockback
-        if (pState.damageCooldown <= 0) {
-            const dano = survivalMode ? 40 : 25;
-            energy = Math.max(0, energy - dano);
-            pState.damageCooldown = 1.4;      // 1.4s de invencibilidade após o golpe
-    
+
+      // ----- (A) SUCÇÃO ATIVA: subindo pro teto -----
+      if (monstroSucaoTimer > 0) {
+        monstroSucaoTimer -= dt;
+        labMonsterGroup.position.y += 5.5 * dt;      // sobe rápido
+        labMonsterGroup.rotation.y += dt * 12.0;      // gira em espiral
+        // Poeira voando pro teto
+        if (Math.random() < 0.35) {
+          spawnParticulas(
+            new THREE.Vector3(
+              labX + labMonsterGroup.position.x,
+              labMonsterGroup.position.y + 0.5,
+              labZ + labMonsterGroup.position.z
+            ),
+            [0x52525b, 0x71717a, 0xa1a1aa], 4, 2.0
+          );
+        }
+        if (monstroSucaoTimer <= 0) {
+          if (monstroPassesCoifas >= 4) {
+            // ✅ MORREU — aspirado por completo
+            labMonsterActive = false;
+            labMonsterGroup.visible = false;
             SoundEngine.playScare();
-            shakeTimer = 0.35;
-            mostrarAlerta(`💥 O monstro te acertou! -${dano} vida`, "alert-danger", 1800, "monstro");
-            atualizarHUD();
-    
-            // Empurrão (knockback) — não teleporta, mas afasta
-            pState.velX = -toPlayerLab.x * 8.0;
-            pState.velZ = -toPlayerLab.z * 8.0;
-    
-            if (energy <= 0) {
+            mostrarAlerta("🏆 MONSTRO ASPIRADO! As coifas sugaram toda a sujeira do laboratório!", 'alert-success', 4500, 'monstro');
+            pState.quests.monstroDerrotado = true;
+            monstroPassesCoifas = 0;
+            monstroSucaoCooldown = 0;
+            iniciarCutsceneDanca("🏆 VOCÊ DERROTOU O EXPERIMENTO! As coifas de exaustão sugaram toda a sujeira!");
+          } else {
+            // Escapou — cai de volta, entra em cooldown
+            labMonsterGroup.position.y = 0.14;
+            monstroSucaoCooldown = 1.8;
+          }
+        }
+      }
+
+      // ----- (B) COOLDOWN: perseguição normal, sem contar coifa -----
+      else if (monstroSucaoCooldown > 0) {
+        monstroSucaoCooldown -= dt;
+        const mWorldX = labX + labMonsterGroup.position.x;
+        const mWorldZ = labZ + labMonsterGroup.position.z;
+        const toP = new THREE.Vector3(pState.pos.x - mWorldX, 0, pState.pos.z - mWorldZ);
+        if (toP.length() > 0.95) {
+          toP.normalize();
+          labMonsterGroup.position.x += toP.x * 4.3 * dt;
+          labMonsterGroup.position.z += toP.z * 4.3 * dt;
+          labMonsterGroup.rotation.y = Math.atan2(toP.x, toP.z);
+          labMonsterGroup.position.y = 0.14 + Math.abs(Math.sin(elapsed * 7.0)) * 0.12;
+        }
+      }
+
+      // ----- (C) IA NORMAL + DETECÇÃO DE COIFA -----
+      else {
+        const mWorldX = labX + labMonsterGroup.position.x;
+        const mWorldZ = labZ + labMonsterGroup.position.z;
+
+        // Checa se está debaixo de uma coifa
+        let coifaAtual = -1;
+        for (let ci = 0; ci < coifasLab.length; ci++) {
+          const cf = coifasLab[ci];
+          if (Math.hypot(mWorldX - cf.x, mWorldZ - cf.z) < cf.r) {
+            coifaAtual = ci;
+            break;
+          }
+        }
+
+        if (coifaAtual !== -1) {
+          // 🧹 Entrou numa coifa → conta o passe e começa a sucção
+          monstroPassesCoifas += 1;
+          monstroSucaoTimer = 0.9;
+          SoundEngine.playIoT();
+          if (monstroPassesCoifas >= 4) {
+            mostrarAlerta(`🧹 4/4! A coifa vai sugar o monstro por completo!`, 'alert-success', 2200, 'monstro');
+          } else {
+            mostrarAlerta(`🧹 Sujeira aspirada! ${monstroPassesCoifas}/4`, 'alert-info', 1400, 'monstro');
+          }
+        } else {
+          // Perseguição normal
+          const toP = new THREE.Vector3(pState.pos.x - mWorldX, 0, pState.pos.z - mWorldZ);
+          const distMonstro = toP.length();
+          if (distMonstro > 0.95) {
+            toP.normalize();
+            labMonsterGroup.position.x += toP.x * 4.3 * dt;
+            labMonsterGroup.position.z += toP.z * 4.3 * dt;
+            labMonsterGroup.rotation.y = Math.atan2(toP.x, toP.z);
+            labMonsterGroup.position.y = 0.14 + Math.abs(Math.sin(elapsed * 7.0)) * 0.12;
+          } else {
+            // Dano no jogador (com cooldown)
+            if (pState.damageCooldown <= 0) {
+              const dano = survivalMode ? 40 : 25;
+              energy = Math.max(0, energy - dano);
+              pState.damageCooldown = 1.4;
+              SoundEngine.playScare();
+              shakeTimer = 0.35;
+              mostrarAlerta(`💥 O monstro te acertou! -${dano} vida`, "alert-danger", 1800, "monstro");
+              atualizarHUD();
+              pState.velX = -toP.x * 8.0;
+              pState.velZ = -toP.z * 8.0;
+              if (energy <= 0) {
                 isDead = true;
                 document.getElementById('gameover-reason').textContent =
-                    "💀 Você foi derrotado pelo experimento do Laboratório de Asfalto!";
+                  "💀 Você foi derrotado pelo experimento do Laboratório de Asfalto!";
                 document.getElementById('gameover-modal').style.display = 'flex';
                 renderizarTabelaRanking('ranking-list-go');
+              }
             }
+          }
         }
-    }
-    }
+      }
+    }   // ✅ fecha o if (insideLabAsfalto && labMonsterActive) — ERA AQUI O BUG
 
+    if (attackTimer > 0) {
     if (attackTimer > 0) {
       attackTimer -= dt;
       player.bD.rotation.x = -Math.PI * 0.72 * Math.sin((attackTimer / 0.36) * Math.PI);
