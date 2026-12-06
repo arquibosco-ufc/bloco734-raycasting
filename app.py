@@ -4371,7 +4371,6 @@ window.CAMPUS.takeCoffee = () => {
     }   // ✅ fecha o if (insideLabAsfalto && labMonsterActive) — ERA AQUI O BUG
 
     if (attackTimer > 0) {
-    if (attackTimer > 0) {
       attackTimer -= dt;
       player.bD.rotation.x = -Math.PI * 0.72 * Math.sin((attackTimer / 0.36) * Math.PI);
     }  
