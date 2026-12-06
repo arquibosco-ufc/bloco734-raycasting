@@ -2738,6 +2738,79 @@ Obrigado por jogar!`
     registrarAR(b.nome, "LABORATÓRIO DE ASFALTO • BLOCO 734", b.desc, b.meta, [wx, 1.2, wz], [2.4, 1.8, 3.4], { totem: totemB });
   });
 
+    // ============================================================
+  // 7C. COLISÃO COM AS BANCADAS E MÁQUINAS DO LABORATÓRIO
+  // ============================================================
+  // Cada item guarda um AABB em XZ (meia-largura hx e meia-profundidade hz)
+  const labColisoes = [];
+
+  // 1) 4 Bancadas centrais (2.18 × 3.28 no topo, com folga)
+  bancadasAsfalto.forEach((b) => {
+    labColisoes.push({
+      x: labX + b.lx,
+      z: labZ + b.lz,
+      hx: 1.09,
+      hz: 1.64,
+      nome: b.nome
+    });
+  });
+
+  // 2) 4 Máquinas pesadas encostadas na parede leste
+  maquinasLab.forEach((mq) => {
+    labColisoes.push({
+      x: labX + mq.lx,
+      z: labZ + mq.lz,
+      hx: mq.w * 0.5 + 0.05,
+      hz: mq.d * 0.5 + 0.05,
+      nome: mq.nome
+    });
+  });
+
+  // 3) 4 Estantes laterais da parede oeste
+  [-11.0, -3.5, 4.0, 11.0].forEach((ezLab) => {
+    labColisoes.push({
+      x: labX - 9.9,
+      z: labZ + ezLab,
+      hx: 0.5,
+      hz: 1.15,
+      nome: "Estante do Laboratório"
+    });
+  });
+
+  /**
+   * Empurra `pp` (Vector3 com .x/.y/.z) para fora das bancadas/máquinas do lab.
+   * Retorna true se houve colisão.
+   *
+   * - Só colide se o laboratório estiver visível (jogador dentro do bloco)
+   * - Só colide se o Y estiver entre 0.1 e 6.0 (piso do lab, não no telhado)
+   * - Empurra pela face de menor penetração (deslizamento natural)
+   */
+  function colidirComLab(pp, raio = 0.34) {
+    if (!labGroup.visible) return false;
+    if (pp.y < 0.1 || pp.y > 6.0) return false;
+
+    let colidiu = false;
+    for (const c of labColisoes) {
+      const dentroX = pp.x > c.x - c.hx - raio && pp.x < c.x + c.hx + raio;
+      const dentroZ = pp.z > c.z - c.hz - raio && pp.z < c.z + c.hz + raio;
+      if (!dentroX || !dentroZ) continue;
+
+      const pL = (pp.x + raio) - (c.x - c.hx);
+      const pR = (c.x + c.hx) - (pp.x - raio);
+      const pF = (pp.z + raio) - (c.z - c.hz);
+      const pB = (c.z + c.hz) - (pp.z - raio);
+      const menor = Math.min(pL, pR, pF, pB);
+
+      if (menor === pL)       pp.x = c.x - c.hx - raio;
+      else if (menor === pR)  pp.x = c.x + c.hx + raio;
+      else if (menor === pF)  pp.z = c.z - c.hz - raio;
+      else                    pp.z = c.z + c.hz + raio;
+
+      colidiu = true;
+    }
+    return colidiu;
+  }
+
   // ARMÁRIO MISTERIOSO NO FUNDO DO LABORATÓRIO (MONSTRO ESCONDIDO)
   const armarioLocal = new THREE.Vector3(-8.6, 0.14, -14.8);
   const armarioWorld = new THREE.Vector3(labX + armarioLocal.x, 0.2, labZ + armarioLocal.z);
@@ -3828,6 +3901,13 @@ window.CAMPUS.takeCoffee = () => {
       }
     });
 
+        // Aplica colisão com bancadas/máquinas/estantes do laboratório
+    if (colidirComLab(pState.pos)) {
+        // Sincroniza o mesh visual com a posição corrigida
+        player.position.x = pState.pos.x;
+        player.position.z = pState.pos.z;
+    }
+
     for (let i = particles.length - 1; i >= 0; i--) {
       const s = particles[i];
       s.life -= dt;
@@ -4197,7 +4277,12 @@ window.CAMPUS.takeCoffee = () => {
           mostrarAlerta("💀 HIT KILL! O monstro te pegou no laboratório e te arremessou para fora! (Ative Sobrevivência para Game Over)", "alert-danger", 3600, "monstro");
         }
       }
-    }       
+    }
+
+        // No bloco de update do monstro:
+    if (typeof colidirComLab === 'function') {
+        colidirComLab(monstro.position, 0.40);  // raio um pouco maior (monstro é maior)
+    }
 
     if (attackTimer > 0) {
       attackTimer -= dt;
