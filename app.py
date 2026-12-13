@@ -1,4 +1,3 @@
-import io
 import numpy as np
 import streamlit as st
 import streamlit.components.v1 as components
@@ -6,7 +5,7 @@ import streamlit.components.v1 as components
 from motor_ct import RenderizadorCT, construir_Mwc
 from mod_praca import get_js_praca
 from mod_biofilia import get_js_biofilia
-from mod_estadio import get_js_estadio, render_arena_campus
+from mod_estadio import get_js_estadio
 from mod_camera_mobile import get_js_camera_mobile
 from mod_cena_base import get_html_cena_base
 from mod_ui_mobile import get_css_mobile_iframe
@@ -43,8 +42,7 @@ st.markdown(
         background-color: #2563eb !important;
         color: #ffffff !important;
     }    
-            @media (pointer: coarse), (max-width: 900px) {
-      /* ===== Joystick grande ===== */
+    @media (pointer: coarse), (max-width: 900px) {
       #stick-walk {
         width: 140px !important; height: 140px !important;
         left: 18px !important; bottom: 82px !important;
@@ -55,14 +53,11 @@ st.markdown(
         width: 56px !important; height: 56px !important;
         left: 42px !important; top: 42px !important;
       }
-
-      /* ===== Esconder botões que NÃO são essenciais no mobile ===== */
       #btn-vp, #btn-iso,
       #btn-dance, #btn-lantern,
       #btn-creto, #btn-climb, #btn-photo,
       #btn-grab-mobile { display: none !important; }
 
-      /* ===== Botões principais fixos: Jump + Attack ===== */
       #hud-bottom-right {
         gap: 14px !important;
         max-width: none !important;
@@ -82,7 +77,6 @@ st.markdown(
       #btn-jump   { background: rgba(30, 41, 59, 0.92) !important; border: 2px solid #93c5fd !important; }
       #btn-attack { background: rgba(124, 45, 18, 0.92) !important; border: 2px solid #fb923c !important; }
 
-      /* ===== Botão contextual [E]: grande, acima dos fixos ===== */
       #btn-interact {
         position: fixed !important;
         right: 18px !important; bottom: 110px !important;
@@ -102,19 +96,14 @@ st.markdown(
         transform: scale(0.92) !important;
         box-shadow: 0 3px 12px rgba(37, 99, 235, 0.8) !important;
       }
-      /* Quando NÃO há nada perto, o [E] fica esmaecido */
       body:not(.ctx-creto):not(.ctx-interact):not(.ctx-climb):not(.ctx-photo):not(.ctx-grab) #btn-interact {
         opacity: 0.35 !important;
         background: rgba(30, 41, 59, 0.85) !important;
         border-color: #475569 !important;
       }
-
-      /* ===== HUD superior compacta (esconde badges menos úteis) ===== */
       #hud-top-left .hud-pill:first-child span:nth-child(n+5) { display: none !important; }
       #hud-top-left { transform: scale(0.88); transform-origin: top left; }
       #hud-top-right { transform: scale(0.82); transform-origin: top right; }
-
-      /* ===== Botões superiores menores ===== */
       .hud-btn { padding: 6px 9px !important; font-size: 11px !important; }
     }
 </style>
@@ -145,29 +134,6 @@ if "ultimo_pick_info" not in st.session_state:
 if "ultima_coord_clicada" not in st.session_state:
     st.session_state.ultima_coord_clicada = None
 
-    coord_txt = f"Pixel ({px}, {py}) • " if (px is not None and py is not None) else ""
-    st.markdown(
-        f"""
-        <div class="pick-banner">
-            <div class="pick-banner-title">
-                🎯 {coord_txt}{info['nome']} <span style="font-size:0.8rem; color:#94a3b8;">[{info['tipo_primitiva']}]</span>
-            </div>
-            <div class="pick-banner-grid">
-                <div><b>Grupo:</b> {info['grupo']}</div>
-                <div><b>Material:</b> {info['material']}</div>
-                <div><b>Distância (t):</b> {info['distancia']:.2f} m</div>
-                <div><b>Ponto 3D (Mundo):</b> {info['ponto_world']}</div>
-                <div><b>Normal N:</b> {info['normal_world']}</div>
-                <div><b>Kd / Refl:</b> {info['kd']} | R={info['refletividade']:.2f}</div>
-            </div>
-            <div class="pick-banner-desc">
-                <b>Transformação:</b> {info['transformacao']}<br/>
-                <b>Descrição:</b> {info['descricao']}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
 # ==============================================================================
 # INTERFACE STREAMLIT — CABEÇALHO & SIDEBAR
@@ -184,26 +150,7 @@ with st.sidebar:
     ativar_sol = st.toggle("☀️ Luz Direcional (Sol)", value=True)
     ativar_spots = st.toggle("🔦 Holofotes / Spots", value=True)
 
-    eye_def, at_def, proj_def, fov_def = presets_cfg[preset]
-
-    with st.expander("Ajuste Fino de Eye / At / FOV", expanded=False):
-        c1, c2, c3 = st.columns(3)
-        ex = c1.number_input("Eye X", value=float(eye_def[0]), step=1.0)
-        ey = c2.number_input("Eye Y", value=float(eye_def[1]), step=0.5)
-        ez = c3.number_input("Eye Z", value=float(eye_def[2]), step=1.0)
-
-        c4, c5, c6 = st.columns(3)
-        ax = c4.number_input("At X", value=float(at_def[0]), step=1.0)
-        ay = c5.number_input("At Y", value=float(at_def[1]), step=0.5)
-        az = c6.number_input("At Z", value=float(at_def[2]), step=1.0)
-
-        proj_tipo = st.selectbox(
-            "Tipo de Projeção:",
-            ["perspectiva", "ortografica", "obliqua"],
-            index=["perspectiva", "ortografica", "obliqua"].index(proj_def),
-        )
-        fov_graus = st.slider("FOV / Escala:", 25, 80, int(fov_def))
-
+    st.divider()
     resolucao = st.select_slider(
         "Resolução Ray Casting (px):",
         options=[250, 350, 500],
@@ -233,10 +180,8 @@ with aba_jogo:
         ativar_sol=ativar_sol,
         ativar_spots=ativar_spots,
     )
-    # 1. Injeta o CSS responsivo mobile dentro do iframe
     html_jogo = html_jogo.replace("__CSS_EXTRA__", get_css_mobile_iframe())
 
-    # 2. Injeta o cérebro do botão contextual + módulos existentes
     scripts_modulos = "\n".join([
         f"<script>\n{get_js_hud_contextual()}\n</script>",
         f"<script>\n{get_js_camera_mobile()}\n</script>",
@@ -250,78 +195,14 @@ with aba_jogo:
 
 with aba_ray:
     render_aba_raycasting(modo_noite=modo_noite)
-   
-
-    with col_view:
-        deve_renderizar = btn_render or (
-            st.session_state.ultima_img_arr is None and not render_sob_demanda
-        )
-        if deve_renderizar:
-            with st.spinner(f"Traçando raios ({resolucao}×{resolucao})..."):
-                res_render = st.session_state.renderer.renderizar(
-                    eye=(ex, ey, ez),
-                    at=(ax, ay, az),
-                    up=(0.0, 1.0, 0.0),
-                    fov_deg=float(fov_graus),
-                    tipo_projecao=proj_tipo,
-                    ativar_sombras=sombras_rc,
-                    max_profundidade=1 if reflexos_rc else 0,
-                    ativar_sol=ativar_sol,
-                    ativar_spots=ativar_spots,
-                    modo_noite=modo_noite,
-                    ssaa=ssaa_rc,
-                )
-                if isinstance(res_render, tuple):
-                    img_raw, legenda_rc = res_render
-                else:
-                    img_raw = res_render
-                    legenda_rc = (
-                        f"Bloco 734 ({resolucao}×{resolucao}) • Projeção: {proj_tipo.upper()} • "
-                        f"Eye=({ex:.1f}, {ey:.1f}, {ez:.1f})"
-                    )
-                if img_raw.dtype != np.uint8:
-                    img_uint8 = np.clip(img_raw * 255.0, 0, 255).astype(np.uint8)
-                else:
-                    img_uint8 = img_raw
-                st.session_state.ultima_img_arr = img_uint8
-                st.session_state.ultima_legenda = legenda_rc
-
-        if st.session_state.ultima_img_arr is not None:
-            img_pil = Image.fromarray(st.session_state.ultima_img_arr)
-            if TEM_IMG_COORDS:
-                coords = streamlit_image_coordinates(img_pil, key="rc_pick_canvas")
-                if coords is not None:
-                    cx, cy = int(coords["x"]), int(coords["y"])
-                    if st.session_state.ultima_coord_clicada != (cx, cy):
-                        st.session_state.ultima_coord_clicada = (cx, cy)
-                        st.session_state.ultimo_pick_info = st.session_state.renderer.pick_pixel(cx, cy)
-            else:
-                st.image(img_pil, caption=st.session_state.ultima_legenda, use_container_width=True)
-
-            if btn_pick_manual:
-                st.session_state.ultima_coord_clicada = (int(px_in), int(py_in))
-                st.session_state.ultimo_pick_info = st.session_state.renderer.pick_pixel(
-                    int(px_in), int(py_in)
-                )
-
-            if st.session_state.ultimo_pick_info is not None:
-                c_p = st.session_state.ultima_coord_clicada or (px_in, py_in)
-                renderizar_banner_pick(st.session_state.ultimo_pick_info, c_p[0], c_p[1])
-
-            buf = io.BytesIO()
-            img_pil.save(buf, format="PNG")
-            st.download_button(
-                "💾 Baixar Render PNG",
-                data=buf.getvalue(),
-                file_name=f"bloco734_{resolucao}x{resolucao}.png",
-                mime="image/png",
-            )
-        else:
-            st.info("⏸️ Modo **Render Sob Demanda** ativo. Ajuste a câmera na barra lateral e clique em **🚀 Renderizar Cena 3D** para gerar a imagem.")
 
 with aba_matriz:
     st.subheader("📐 Matriz de Transformação Mundo → Câmera ($M_{wc}$)")
-    Mwc = construir_Mwc((ex, ey, ez), (ax, ay, az), (0.0, 1.0, 0.0))
+    eye_atual = tuple(st.session_state.get("rc_eye", [16.0, 2.5, 4.0]))
+    at_atual = tuple(st.session_state.get("rc_at", [26.0, 2.3, 19.0]))
+    up_atual = tuple(st.session_state.get("rc_up", [0.0, 1.0, 0.0]))
+
+    Mwc = construir_Mwc(eye_atual, at_atual, up_atual)
     Mcw = np.linalg.inv(Mwc)
     col_m1, col_m2 = st.columns(2)
     with col_m1:
@@ -334,7 +215,7 @@ with aba_matriz:
     st.markdown(
         """
         ### 🏛️ Resumo Arquitetônico & Computacional (Bloco 734 — CT/UFC)
-        - **Sistema de Coordenadas:** Primeiro Octante ($X, Y, Z \ge 0$), com via arterial deslocada ($Z \in [1.0, 11.5]$), calçada em bloco intertravado ($Z \ge 11.5$) e Bloco 734 contendo internamente o Laboratório de Asfalto.
+        - **Sistema de Coordenadas:** Primeiro Octante ($X, Y, Z \\ge 0$), com via arterial deslocada ($Z \\in [1.0, 11.5]$), calçada em bloco intertravado ($Z \\ge 11.5$) e Bloco 734 contendo internamente o Laboratório de Asfalto.
         - **Primitivas & Transformações:** Cubos/paralelepípedos, cilindros (fachada curva, postes, troncos), esferas (copas, spots submersos, bola), cones (sinalização, coruja), toro e malhas compostas com translação, rotação, escala e cisalhamento.
         - **Iluminação & Materiais:** Modelo de Phong (Ambiente + Difusa Lambertiana + Especular), luz direcional solar, holofotes spot e reflexão especular na lâmina d'água ($n=1.333$).
         """
