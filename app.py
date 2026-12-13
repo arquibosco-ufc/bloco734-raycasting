@@ -1,6 +1,5 @@
 import io
 import numpy as np
-from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -12,12 +11,7 @@ from mod_camera_mobile import get_js_camera_mobile
 from mod_cena_base import get_html_cena_base
 from mod_ui_mobile import get_css_mobile_iframe
 from mod_hud_contextual import get_js_hud_contextual
-
-try:
-    from streamlit_image_coordinates import streamlit_image_coordinates
-    TEM_IMG_COORDS = True
-except ImportError:
-    TEM_IMG_COORDS = False
+from mod_raycasting_ui import render_aba_raycasting
 
 
 # ==============================================================================
@@ -48,38 +42,7 @@ st.markdown(
     .stTabs [aria-selected="true"] {
         background-color: #2563eb !important;
         color: #ffffff !important;
-    }
-    .pick-banner {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        border: 1px solid #38bdf8;
-        border-left: 5px solid #38bdf8;
-        border-radius: 10px;
-        padding: 12px 16px;
-        margin: 8px 0 12px 0;
-        color: #f8fafc;
-        box-shadow: 0 8px 24px rgba(2, 6, 23, 0.35);
-    }
-    .pick-banner-title {
-        font-size: 1.02rem;
-        font-weight: 700;
-        color: #38bdf8;
-        margin-bottom: 4px;
-    }
-    .pick-banner-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-        gap: 6px 14px;
-        font-size: 0.85rem;
-        color: #cbd5e1;
-        margin-top: 6px;
-    }
-    .pick-banner-desc {
-        font-size: 0.86rem;
-        color: #e2e8f0;
-        margin-top: 6px;
-        padding-top: 6px;
-        border-top: 1px solid rgba(148, 163, 184, 0.25);
-    }
+    }    
             @media (pointer: coarse), (max-width: 900px) {
       /* ===== Joystick grande ===== */
       #stick-walk {
@@ -182,24 +145,6 @@ if "ultimo_pick_info" not in st.session_state:
 if "ultima_coord_clicada" not in st.session_state:
     st.session_state.ultima_coord_clicada = None
 
-
-def renderizar_banner_pick(info, px=None, py=None):
-    if not info:
-        return
-    if not info.get("hit", False):
-        st.markdown(
-            f"""
-            <div class="pick-banner" style="border-left-color:#94a3b8; border-color:#475569;">
-                <div class="pick-banner-title" style="color:#cbd5e1;">
-                    🎯 Pixel ({px}, {py}) — {info.get('nome', 'Céu / Horizonte')}
-                </div>
-                <div class="pick-banner-desc">{info.get('descricao', '')}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        return
-
     coord_txt = f"Pixel ({px}, {py}) • " if (px is not None and py is not None) else ""
     st.markdown(
         f"""
@@ -257,30 +202,6 @@ with st.sidebar:
     ativar_sol = st.toggle("☀️ Luz Direcional (Sol)", value=True)
     ativar_spots = st.toggle("🔦 Holofotes / Spots", value=True)
 
-    st.divider()
-    st.header("📷 Câmera & Projeção (Ray Casting)")
-    preset = st.selectbox(
-        "Ponto de Vista / Enquadramento:",
-        [
-            "2 Pontos de Fuga — Visão Geral CT (Padrão)",
-            "1 Ponto de Fuga — Fachada Frontal Alinhada",
-            "3+ Pontos de Fuga — Plongée Aéreo",
-            "Projeção Isométrica (Ortográfica)",
-            "Projeção Oblíqua (Cavaleira 45°)",
-            "Detalhe da Escultura & Fonte (Spots)",
-            "Panorâmica Geral do Campus",
-        ],
-    )
-
-    presets_cfg = {
-        "2 Pontos de Fuga — Visão Geral CT (Padrão)": ((16.0, 2.5, 4.0), (26.0, 2.3, 19.0), "perspectiva", 45.0),
-        "1 Ponto de Fuga — Fachada Frontal Alinhada": ((27.0, 2.3, 5.0), (27.0, 2.3, 25.0), "perspectiva", 45.0),
-        "3+ Pontos de Fuga — Plongée Aéreo": ((10.0, 26.0, 2.0), (28.0, 2.0, 22.0), "perspectiva", 52.0),
-        "Projeção Isométrica (Ortográfica)": ((4.0, 18.0, -2.0), (27.0, 2.5, 22.0), "ortografica", 42.0),
-        "Projeção Oblíqua (Cavaleira 45°)": ((27.0, 3.0, 2.0), (27.0, 3.0, 24.0), "obliqua", 42.0),
-        "Detalhe da Escultura & Fonte (Spots)": ((11.0, 3.2, 13.0), (19.0, 1.5, 22.5), "perspectiva", 45.0),
-        "Panorâmica Geral do Campus": ((2.0, 15.0, -4.0), (28.0, 2.5, 23.0), "perspectiva", 50.0),
-    }
     eye_def, at_def, proj_def, fov_def = presets_cfg[preset]
 
     with st.expander("Ajuste Fino de Eye / At / FOV", expanded=False):
@@ -346,20 +267,8 @@ with aba_jogo:
     components.html(html_jogo, height=680, scrolling=False)
 
 with aba_ray:
-    col_ctrl, col_view = st.columns([1, 2.2])
-    with col_ctrl:
-        st.subheader("⚙️ Pipeline Ray Casting")
-        sombras_rc = st.checkbox("🌑 Sombras Duras (Shadow Rays)", value=True)
-        reflexos_rc = st.checkbox("🪞 Reflexão Especular (Água & Vidro)", value=True)
-        ssaa_rc = st.checkbox("✨ Anti-Aliasing (SSAA 2x)", value=False)
-        render_sob_demanda = st.checkbox("⏸️ Render Sob Demanda (só ao clicar)", value=True)
-        btn_render = st.button("🚀 Renderizar Cena 3D", type="primary", use_container_width=True)
-
-        st.markdown("---")
-        st.markdown("**🎯 Picking Manual por Coordenada:**")
-        px_in = st.number_input("Pixel X", min_value=0, max_value=resolucao - 1, value=resolucao // 2)
-        py_in = st.number_input("Pixel Y", min_value=0, max_value=resolucao - 1, value=resolucao // 2)
-        btn_pick_manual = st.button("🔍 Inspecionar Pixel (X, Y)", use_container_width=True)
+    render_aba_raycasting(modo_noite=modo_noite)
+   
 
     with col_view:
         deve_renderizar = btn_render or (
