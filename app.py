@@ -169,24 +169,6 @@ if "ultima_coord_clicada" not in st.session_state:
         unsafe_allow_html=True,
     )
 
-    # ============================================================
-    # INJEÇÃO DOS MÓDULOS (plugins) ANTES DE </body>
-    # Eles rodam DEPOIS que a IIFE do jogo terminou, então window.CAMPUS
-    # já existe. Cada módulo deve auto-registrar em window.CAMPUS.
-    # ============================================================
-    scripts_modulos = "\n".join([
-        f"<script>\n{get_js_camera_mobile()}\n</script>" if "get_js_camera_mobile" in globals() else "",
-        f"<script>\n{get_js_praca()}\n</script>" if get_js_praca else "",
-        f"<script>\n{get_js_biofilia()}\n</script>" if get_js_biofilia else "",
-        f"<script>\n{get_js_estadio()}\n</script>" if "get_js_estadio" in globals() else "",
-    ])
-
-    html_final = html_final.replace(
-        "</body>",
-        scripts_modulos + "\n</body>"
-    )
-    return html_final
-
 # ==============================================================================
 # INTERFACE STREAMLIT — CABEÇALHO & SIDEBAR
 # ==============================================================================
