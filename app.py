@@ -9,6 +9,9 @@ from mod_praca import get_js_praca
 from mod_biofilia import get_js_biofilia
 from mod_estadio import get_js_estadio, render_arena_campus
 from mod_camera_mobile import get_js_camera_mobile
+from mod_cena_base import get_html_cena_base
+from mod_ui_mobile import get_css_mobile_iframe
+from mod_hud_contextual import get_js_hud_contextual
 
 try:
     from streamlit_image_coordinates import streamlit_image_coordinates
@@ -322,11 +325,24 @@ aba_jogo, aba_ray, aba_matriz = st.tabs(
 )
 
 with aba_jogo:
-    html_jogo = gerar_html_jogo_webgl(
+    html_jogo = get_html_cena_base(
         modo_noite=modo_noite,
         ativar_sol=ativar_sol,
         ativar_spots=ativar_spots,
     )
+    # 1. Injeta o CSS responsivo mobile dentro do iframe
+    html_jogo = html_jogo.replace("__CSS_EXTRA__", get_css_mobile_iframe())
+
+    # 2. Injeta o cérebro do botão contextual + módulos existentes
+    scripts_modulos = "\n".join([
+        f"<script>\n{get_js_hud_contextual()}\n</script>",
+        f"<script>\n{get_js_camera_mobile()}\n</script>",
+        f"<script>\n{get_js_praca()}\n</script>",
+        f"<script>\n{get_js_biofilia()}\n</script>",
+        f"<script>\n{get_js_estadio()}\n</script>",
+    ])
+    html_jogo = html_jogo.replace("__SCRIPTS_MODULOS__", scripts_modulos)
+
     components.html(html_jogo, height=680, scrolling=False)
 
 with aba_ray:
