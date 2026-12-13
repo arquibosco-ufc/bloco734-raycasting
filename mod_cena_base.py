@@ -4432,7 +4432,7 @@ def get_html_cena_base(modo_noite: bool = False, ativar_sol: bool = True, ativar
     </script>
     </body>
     </html>"""
-   html_final = (
+    html_final = (
         template
         .replace("__MODO_NOITE__", "true" if modo_noite else "false")
         .replace("__ATIVAR_SOL__", "true" if ativar_sol else "false")
