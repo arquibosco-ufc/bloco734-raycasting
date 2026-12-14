@@ -11,8 +11,7 @@ from mod_cena_base import get_html_cena_base
 from mod_ui_mobile import get_css_mobile_iframe
 from mod_hud_contextual import get_js_hud_contextual
 from mod_raycasting_ui import render_aba_raycasting
-from mod_modo_criativo import get_js_modo_criativo, render_aba_modo_criativo
-
+from mod_modo_criativo import render_aba_modo_criativo
 
 # ==============================================================================
 # CONFIGURAÇÃO DA PÁGINA & ESTILO GLOBAL
