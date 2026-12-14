@@ -11,6 +11,7 @@ from mod_cena_base import get_html_cena_base
 from mod_ui_mobile import get_css_mobile_iframe
 from mod_hud_contextual import get_js_hud_contextual
 from mod_raycasting_ui import render_aba_raycasting
+from mod_modo_criativo import get_js_modo_criativo, render_aba_modo_criativo
 
 
 # ==============================================================================
@@ -168,13 +169,20 @@ with st.sidebar:
 # ==============================================================================
 aba_jogo, aba_ray, aba_matriz = st.tabs(
     [
-        "🕹️ Modo Jogo 3D Interativo (WebGL)",
+        "🕹️ Modo Jogo 3D Interativo (WebGL)", 
+        "🎨 Modo Criativo (Transformações 3D)",
         "🖼️ Renderizador Ray Casting (500×500) & Picking",
         "📐 Matriz de Câmera (M_wc) & Documentação Técnica",
     ]
 )
 
+with aba_criativo:
+    lista_tf = render_aba_modo_criativo()
+
 with aba_jogo:
+    # Garante que mesmo antes de clicar na aba criativa, o histórico salvo seja lido
+    lista_tf = st.session_state.get("creative_transforms", [])
+
     html_jogo = get_html_cena_base(
         modo_noite=modo_noite,
         ativar_sol=ativar_sol,
@@ -188,6 +196,7 @@ with aba_jogo:
         f"<script>\n{get_js_praca()}\n</script>",
         f"<script>\n{get_js_biofilia()}\n</script>",
         f"<script>\n{get_js_estadio()}\n</script>",
+        f"<script>\n{get_js_modo_criativo(transformacoes_iniciais=lista_tf, modo_criativo_ativo=bool(lista_tf))}\n</script>",
     ])
     html_jogo = html_jogo.replace("__SCRIPTS_MODULOS__", scripts_modulos)
 
