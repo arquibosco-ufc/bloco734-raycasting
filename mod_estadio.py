@@ -1,9 +1,9 @@
 # mod_estadio.py
 # Módulo incremental: Arena Esportiva CT/UFC
 # - Arquibancada sólida, escalável e sentável ([E])
-# - 4 Torres de Refletores com SpotLight ([E])
+# - 4 Torres de Refletores escaláveis com SpotLight ([E])
 # - Dupla de Rivais em Equipe (Tabelando e tocando bola entre si)
-# - Ciclo de Partida com Início/Fim e Pausa automática ao sair do campo (sem teleporte forçado)
+# - Integração completa com o botão contextual unificado (Grab + Chute no mesmo botão)
 
 def get_js_estadio() -> str:
     return r"""
@@ -19,20 +19,20 @@ def get_js_estadio() -> str:
     }, 220);
 
     function initArenaModule(scene, player, pState) {
-        console.log("[MOD] Arena Campus CT: Dupla de Rivais em Equipe + Ciclo de Partida ativo.");
+        console.log("[MOD] Arena Campus CT: Torres escaláveis + Grab/Chute unificados ativos.");
 
         const FLOOR_Y = 0.2;
         const CAMPO_X = 38.0;
         const CAMPO_Z = 63.0;
         const CAMPO_W = 24.0;
         const CAMPO_D = 11.0;
+        const playerRoot = player.grp || player;
 
         function setPlayerCoords(x, y, z) {
             if (pState && pState.pos) pState.pos.set(x, y, z);
-            player.position.set(x, y, z);
+            if (playerRoot.position) playerRoot.position.set(x, y, z);
         }
 
-        // Localiza a bola e eventual bot estilo Roblox já criado pelo app.py na área do campo
         let ballMesh = null;
         let legacyBotGroup = null;
 
@@ -45,15 +45,17 @@ def get_js_estadio() -> str:
         });
 
         scene.children.forEach((child) => {
-            if (child.isGroup && child !== player) {
+            if (child.isGroup && child !== playerRoot) {
                 if (Math.abs(child.position.x - CAMPO_X) < 15 && Math.abs(child.position.z - CAMPO_Z) < 9) {
                     legacyBotGroup = child;
                 }
             }
         });
 
+        window.CAMPUS.climbables = window.CAMPUS.climbables || [];
+
         // ==========================================
-        // 1. ARQUIBANCADA SÓLIDA, ESCALÁVEL E SENTÁVEL (LADO SUL: Z = 70.3)
+        // 1. ARQUIBANCADA SÓLIDA, ESCALÁVEL E SENTÁVEL
         // ==========================================
         const STAND_X = CAMPO_X;
         const STAND_Z = CAMPO_Z + CAMPO_D * 0.5 + 1.8;
@@ -99,12 +101,23 @@ def get_js_estadio() -> str:
         backRail.position.set(0, STEP_RISE * 4 + 0.5, 3 * 0.65 + 0.32);
         standGroup.add(backRail);
 
+        // Pilares da arquibancada (também escaláveis até o teto)
+        const STAND_ROOF_TOP_Y = FLOOR_Y + 3.73;
         [-8.6, -2.9, 2.9, 8.6].forEach((px) => {
             const pilar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.6, 0.22), steelMat);
             pilar.position.set(px, 1.8, 2.2);
             pilar.castShadow = true;
             standGroup.add(pilar);
+
+            window.CAMPUS.climbables.push({
+                x: STAND_X + px,
+                z: STAND_Z + 2.2,
+                r: 0.35,
+                maxY: STAND_ROOF_TOP_Y + 0.15,
+                tipo: 'pilar_arquibancada'
+            });
         });
+
         const cobertura = new THREE.Mesh(
             new THREE.BoxGeometry(18.6, 0.16, 3.2),
             new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 })
@@ -138,100 +151,44 @@ def get_js_estadio() -> str:
             }
         });
 
-        function updateBleachers(dt, pPos) {
-            const R = 0.34;
-            let targetStep = null;
-
-            for (const st of standSteps) {
-                const insideX = pPos.x > st.minX - R && pPos.x < st.maxX + R;
-                const insideZ = pPos.z > st.minZ - R && pPos.z < st.maxZ + R;
-                if (!insideX || !insideZ) continue;
-
-                // Só sobrescrever Y se o jogador estiver DENTRO da área da arquibancada
-                const inStandArea = pPos.x > STAND_X - STEP_WIDTH * 0.5 - 2 &&
-                                    pPos.x < STAND_X + STEP_WIDTH * 0.5 + 2 &&
-                                    pPos.z > STAND_Z - 1 &&
-                                    pPos.z < STAND_Z + 4;
-                if (!inStandArea) {
-                    activeStep = null;
-                    currentStandY = FLOOR_Y;
-                    return;   // não mexe no Y do player
-                }
-                const heightDiff = st.topY - currentStandY;
-                if (heightDiff <= 0.55) {
-                    if (!targetStep || st.topY > targetStep.topY) targetStep = st;
-                } else {
-                    const penLeft = (pPos.x + R) - st.minX;
-                    const penRight = st.maxX - (pPos.x - R);
-                    const penFront = (pPos.z + R) - st.minZ;
-                    const penBack = st.maxZ - (pPos.z - R);
-                    const minPen = Math.min(penLeft, penRight, penFront, penBack);
-
-                    if (minPen === penLeft) pPos.x = st.minX - R;
-                    else if (minPen === penRight) pPos.x = st.maxX + R;
-                    else if (minPen === penFront) pPos.z = st.minZ - R;
-                    else pPos.z = st.maxZ + R;
-                }
-            }
-
-            const railZ = STAND_Z + 3 * 0.65 + 0.25;
-            if (pPos.x > STAND_X - STEP_WIDTH * 0.5 && pPos.x < STAND_X + STEP_WIDTH * 0.5 &&
-                currentStandY > FLOOR_Y + STEP_RISE * 3 && pPos.z > railZ - R && pPos.z < railZ + 0.4) {
-                pPos.z = railZ - R;
-            }
-
-            activeStep = targetStep;
-            const desiredY = targetStep ? targetStep.topY : FLOOR_Y;
-            currentStandY += (desiredY - currentStandY) * Math.min(1, 18 * dt);
-
-            if (isSittingOnStand && activeStep) {
-                pPos.z = activeStep.seatZ;
-                pPos.y = activeStep.topY - 0.34;
-                if (pState) pState.yaw = Math.PI;
-                player.position.set(pPos.x, pPos.y, pPos.z);
-                player.rotation.y = Math.PI;
-
-                standPrompt.textContent = '🪑 Assistindo ao jogo • [E] ou [WASD] Levantar';
-                standPrompt.style.display = 'block';
-            } else {
-                isSittingOnStand = false;
-                if (targetStep || currentStandY > FLOOR_Y + 0.02) {
-                    pPos.y = currentStandY;
-                    player.position.y = currentStandY;
-                }
-                if (activeStep) {
-                    standPrompt.textContent = `🏟️ Degrau ${activeStep.index + 1}/4 • Pressione [E] para sentar`;
-                    standPrompt.style.display = 'block';
-                } else {
-                    standPrompt.style.display = 'none';
+        function updateStandRoofCollision(pPos) {
+            const dentroX = pPos.x >= STAND_X - 9.3 && pPos.x <= STAND_X + 9.3;
+            const dentroZ = pPos.z >= STAND_Z - 0.5 && pPos.z <= STAND_Z + 2.7;
+            if (dentroX && dentroZ && pPos.y >= STAND_ROOF_TOP_Y - 0.5 && pPos.y <= STAND_ROOF_TOP_Y + 0.8) {
+                if (!pState || !pState.vel || pState.vel.y <= 0.1) {
+                    pPos.y = STAND_ROOF_TOP_Y;
+                    if (pState && pState.vel) pState.vel.y = 0;
+                    if (pState) pState.grounded = true;
                 }
             }
         }
 
         // ==========================================
-        // 2. 4 TORRES DE REFLETORES
+        // 2. 4 TORRES DE REFLETORES ESCALÁVEIS
         // ==========================================
         const floodLights = [];
         const floodBulbs = [];
         let floodOn = false;
-        let floodManualOverrideUntil = 0; // <<< toggle manual expira em 60s
+        let floodManualOverrideUntil = 0;
+
         function isSceneDark() {
             const bg = scene.background;
             return Boolean(bg && bg.isColor && (bg.r + bg.g + bg.b) < 0.5);
         }
-        
+
         function applyFloodState() {
             floodLights.forEach(s => { s.visible = floodOn; });
             floodBulbs.forEach(b => b.color.setHex(floodOn ? 0xfef9c3 : 0x334155));
         }
 
-
-        [
+        const reflectorCoords = [
             [CAMPO_X - 11.8, CAMPO_Z - 5.6],
             [CAMPO_X + 11.8, CAMPO_Z - 5.6],
             [CAMPO_X - 11.8, CAMPO_Z + 5.6],
             [CAMPO_X + 11.8, CAMPO_Z + 5.6]
-        ].forEach(([tx, tz]) => {
+        ];
+
+        reflectorCoords.forEach(([tx, tz]) => {
             const tower = new THREE.Group();
             tower.position.set(tx, FLOOR_Y, tz);
 
@@ -253,13 +210,22 @@ def get_js_estadio() -> str:
 
             scene.add(tower);
 
+            // Registra cada poste refletor no array global de escaláveis
+            window.CAMPUS.climbables.push({
+                x: tx,
+                z: tz,
+                r: 0.35,
+                maxY: FLOOR_Y + 7.6,
+                tipo: 'poste_refletor'
+            });
+
             const spot = new THREE.SpotLight(0xfffbeb, 2.2, 36, Math.PI / 4, 0.45, 1.1);
             spot.position.set(tx, FLOOR_Y + 7.5, tz);
             spot.target.position.set(CAMPO_X, FLOOR_Y, CAMPO_Z);
             scene.add(spot, spot.target);
             floodLights.push(spot);
         });
-        applyFloodState();   // aplica estado inicial (apagado)
+        applyFloodState();
 
         const switchPost = new THREE.Mesh(
             new THREE.BoxGeometry(0.55, 1.25, 0.55),
@@ -270,7 +236,7 @@ def get_js_estadio() -> str:
         scene.add(switchPost);
 
         // ==========================================
-        // 3. DUPLA DE RIVAIS EM EQUIPE (ROBLOX-STYLE) + CICLO DE PARTIDA
+        // 3. DUPLA DE RIVAIS + CICLO DE PARTIDA + AÇÃO UNIFICADA
         // ==========================================
         function createRobloxStylePlayer(shirtHex, shortsHex) {
             const grp = new THREE.Group();
@@ -278,24 +244,20 @@ def get_js_estadio() -> str:
             const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex });
             const shortsMat = new THREE.MeshStandardMaterial({ color: shortsHex });
 
-            // Pernas articuladas
             const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.52, 0.18), shortsMat);
             legL.position.set(-0.11, 0.26, 0);
             const legR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.52, 0.18), shortsMat);
             legR.position.set(0.11, 0.26, 0);
 
-            // Tronco estilo bloco
             const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.24), shirtMat);
             torso.position.y = 0.80;
             torso.castShadow = true;
 
-            // Braços
             const armL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.50, 0.16), skinMat);
             armL.position.set(-0.31, 0.80, 0);
             const armR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.50, 0.16), skinMat);
             armR.position.set(0.31, 0.80, 0);
 
-            // Cabeça cilíndrica arredondada estilo Roblox
             const head = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.34, 14), skinMat);
             head.position.y = 1.28;
             head.castShadow = true;
@@ -305,7 +267,6 @@ def get_js_estadio() -> str:
             return grp;
         }
 
-        // Remove o pino antigo (cilindro + esfera) e usa o bot estilo Roblox existente como Rival 1 + cria o Rival 2 parceiro
         const rival1 = legacyBotGroup || createRobloxStylePlayer(0xdc2626, 0x1e293b);
         if (!legacyBotGroup) scene.add(rival1);
         rival1.position.set(CAMPO_X + 4.5, FLOOR_Y, CAMPO_Z - 1.8);
@@ -320,83 +281,59 @@ def get_js_estadio() -> str:
         ];
 
         // =====================================================================
-// 2.A BOTÃO CONTEXTUAL DE GRAB [G] PARA TOQUE
-// =====================================================================
-const grabBtnMobile = document.createElement('button');
-grabBtnMobile.type = 'button';
-grabBtnMobile.id = 'btn-grab-mobile';
-grabBtnMobile.textContent = '⚽ G';
-grabBtnMobile.style.cssText = `
-  position: fixed; right: 18px; bottom: 152px;
-  width: 66px; height: 66px; border-radius: 50%;
-  background: rgba(15, 23, 42, 0.88); color: #fde047;
-  border: 2px solid #facc15; font-size: 20px; font-weight: 900;
-  display: none; z-index: 9996; cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.5);
-`;
-document.body.appendChild(grabBtnMobile);
-grabBtnMobile.addEventListener('click', (e) => {
-  e.preventDefault();
-  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
-});
+        // BEBEDOURO AO LADO DO CAMPO (margem oeste)
+        // =====================================================================
+        const drinkingFountain = new THREE.Group();
+        drinkingFountain.position.set(CAMPO_X - 13.6, FLOOR_Y, CAMPO_Z + 0.5);
+        scene.add(drinkingFountain);
 
-const isTouch = () => window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+        const fBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.34, 0.46, 1.02, 12),
+            new THREE.MeshStandardMaterial({ color: 0x1e40af, metalness: 0.55, roughness: 0.35 })
+        );
+        fBase.position.y = 0.51; fBase.castShadow = true;
+        drinkingFountain.add(fBase);
 
-// =====================================================================
-// 2.B BEBEDOURO AO LADO DO CAMPO (margem oeste)
-// =====================================================================
-const drinkingFountain = new THREE.Group();
-drinkingFountain.position.set(CAMPO_X - 13.6, FLOOR_Y, CAMPO_Z + 0.5);
-scene.add(drinkingFountain);
+        const fBasin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.36, 0.26, 0.22, 14),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.28 })
+        );
+        fBasin.position.y = 0.92;
+        drinkingFountain.add(fBasin);
 
-const fBase = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.34, 0.46, 1.02, 12),
-  new THREE.MeshStandardMaterial({ color: 0x1e40af, metalness: 0.55, roughness: 0.35 })
-);
-fBase.position.y = 0.51; fBase.castShadow = true;
-drinkingFountain.add(fBase);
+        const fNozzle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.09, 0.32, 8),
+            new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.7 })
+        );
+        fNozzle.position.set(0, 1.14, 0.06);
+        fNozzle.rotation.x = Math.PI / 7;
+        drinkingFountain.add(fNozzle);
 
-const fBasin = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.36, 0.26, 0.22, 14),
-  new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.28 })
-);
-fBasin.position.y = 0.92;
-drinkingFountain.add(fBasin);
+        const fountainPrompt = document.createElement('div');
+        fountainPrompt.style.cssText = `
+            position: fixed; bottom: 158px; left: 50%; transform: translateX(-50%);
+            background: rgba(8, 47, 73, 0.94); color: #7dd3fc; border: 1px solid #38bdf8;
+            padding: 7px 16px; border-radius: 999px; font-family: sans-serif;
+            font-size: 12.5px; font-weight: 700; display: none; z-index: 9995;
+            pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        `;
+        document.body.appendChild(fountainPrompt);
 
-const fNozzle = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.07, 0.09, 0.32, 8),
-  new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.7 })
-);
-fNozzle.position.set(0, 1.14, 0.06);
-fNozzle.rotation.x = Math.PI / 7;
-drinkingFountain.add(fNozzle);
+        window.addEventListener('keydown', (e) => {
+            if (e.code !== 'KeyE') return;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
+            if (pPos.distanceTo(drinkingFountain.position) < 2.2) {
+                if (window.CAMPUS && typeof window.CAMPUS.restoreEnergy === 'function') {
+                    window.CAMPUS.restoreEnergy(20);
+                }
+                if (window.CAMPUS && typeof window.CAMPUS.addBiophilia === 'function') {
+                    window.CAMPUS.addBiophilia(5);
+                }
+                fountainPrompt.textContent = '💧 +20 vida, +5 biofilia';
+                setTimeout(() => { fountainPrompt.style.display = 'none'; }, 1400);
+            }
+        });
 
-const fountainPrompt = document.createElement('div');
-fountainPrompt.style.cssText = `
-  position: fixed; bottom: 158px; left: 50%; transform: translateX(-50%);
-  background: rgba(8, 47, 73, 0.94); color: #7dd3fc; border: 1px solid #38bdf8;
-  padding: 7px 16px; border-radius: 999px; font-family: sans-serif;
-  font-size: 12.5px; font-weight: 700; display: none; z-index: 9995;
-  pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-`;
-document.body.appendChild(fountainPrompt);
-
-window.addEventListener('keydown', (e) => {
-  if (e.code !== 'KeyE') return;
-  const pPos = (pState && pState.pos) ? pState.pos : player.position;
-  if (pPos.distanceTo(drinkingFountain.position) < 2.2) {
-    if (window.CAMPUS && typeof window.CAMPUS.restoreEnergy === 'function') {
-      window.CAMPUS.restoreEnergy(20);
-    }
-    if (window.CAMPUS && typeof window.CAMPUS.addBiophilia === 'function') {
-      window.CAMPUS.addBiophilia(5);
-    }
-    fountainPrompt.textContent = '💧 +20 vida, +5 biofilia';
-    setTimeout(() => { fountainPrompt.style.display = 'none'; }, 1400);
-  }
-});
-
-        // HUDs da Partida
         const arenaHud = document.createElement('div');
         arenaHud.style.cssText = `
             position: fixed; bottom: 102px; left: 50%; transform: translateX(-50%);
@@ -417,7 +354,6 @@ window.addEventListener('keydown', (e) => {
         `;
         document.body.appendChild(scoreBoard);
 
-        // Estado do Ciclo de Partida: 'idle' (fora do campo) | 'playing' | 'paused' (saiu do campo) | 'ended'
         const match = {
             state: 'idle',
             playerGoals: 0,
@@ -427,7 +363,6 @@ window.addEventListener('keydown', (e) => {
             banner: ''
         };
 
-        // Posse: 'none' | 'player' | 'rival1' | 'rival2'
         let ballOwner = 'none';
         let stealCooldown = 0;
         let kickLockTimer = 0;
@@ -472,7 +407,7 @@ window.addEventListener('keydown', (e) => {
             }
         }
 
-        function startNewMatch(pPos) {
+        function startNewMatch() {
             match.state = 'playing';
             match.playerGoals = 0;
             match.rivalGoals = 0;
@@ -505,7 +440,6 @@ window.addEventListener('keydown', (e) => {
         }
 
         function triggerGoal(scorer, pPos) {
-            // Só valida gol se a partida estiver ativa e o jogador estiver dentro do campo
             if (match.state !== 'playing' || !isPlayerInsideField(pPos) || goalPauseTimer > 0) return;
 
             goalPauseTimer = 2.0;
@@ -527,7 +461,6 @@ window.addEventListener('keydown', (e) => {
                 ballMesh.position.set(CAMPO_X, FLOOR_Y + 0.30, CAMPO_Z);
             }
 
-            // Reposiciona apenas quem está dentro do campo para o kickoff central
             setPlayerCoords(CAMPO_X - 4.0, FLOOR_Y, CAMPO_Z);
             rival1.position.set(CAMPO_X + 4.5, FLOOR_Y, CAMPO_Z - 1.8);
             rival2.position.set(CAMPO_X + 6.5, FLOOR_Y, CAMPO_Z + 2.2);
@@ -546,42 +479,68 @@ window.addEventListener('keydown', (e) => {
             return rawDir;
         }
 
+        // Funções unificadas de Grab e Chute para o botão contextual [E] (PC & Mobile)
+        function executarGrabOuBote() {
+            if (!ballMesh || goalPauseTimer > 0) return;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
+
+            if (ballOwner === 'rival1' || ballOwner === 'rival2') {
+                const carrier = ballOwner === 'rival1' ? rival1 : rival2;
+                if (pPos.distanceTo(carrier.position) < 2.5) {
+                    ballOwner = 'player';
+                    stealCooldown = 1.1;
+                }
+            } else if (ballOwner === 'none' && pPos.distanceTo(ballMesh.position) < 2.3) {
+                ballOwner = 'player';
+                customBallVel.set(0, 0, 0);
+            }
+        }
+
+        function executarChuteRapido(forcaExtra = 0.45) {
+            if (!ballMesh || goalPauseTimer > 0) return;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
+            const yaw = pState ? pState.yaw : playerRoot.rotation.y;
+
+            // Se a bola estiver livre bem perto, chuta de primeira; se estiver dominada, finaliza
+            if (ballOwner === 'player' || (ballOwner === 'none' && pPos.distanceTo(ballMesh.position) < 2.3)) {
+                const shotDir = getAssistedShotDir(pPos, yaw);
+                const power = 14.5 + forcaExtra * 9.5;
+                const lift = 0.75 + forcaExtra * 1.1;
+                customBallVel.set(shotDir.x * power, lift, shotDir.z * power);
+                ballOwner = 'none';
+                kickLockTimer = 0.45;
+                stealCooldown = 0.7;
+                isChargingKick = false;
+                kickCharge = 0;
+            }
+        }
+
         window.addEventListener('keydown', (e) => {
-            const pPos = (pState && pState.pos) ? pState.pos : player.position;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
 
             if (e.code === 'KeyE' && pPos.distanceTo(switchPost.position) < 2.4) {
                 floodOn = !floodOn;
-                floodManualOverrideUntil = performance.now() + 60000; // respeita escolha por 1min
-                floodLights.forEach(s => { s.visible = floodOn; });
-                floodBulbs.forEach(b => b.color.setHex(floodOn ? 0xfef9c3 : 0x334155));
+                floodManualOverrideUntil = performance.now() + 60000;
+                applyFloodState();
                 arenaHud.textContent = floodOn ? '💡 Refletores LIGADOS!' : '🌑 Refletores DESLIGADOS.';
                 arenaHud.style.display = 'block';
                 setTimeout(() => { arenaHud.style.display = 'none'; }, 2000);
                 return;
             }
 
-            // [E] Reinicia partida quando ela terminou
             if (e.code === 'KeyE' && isPlayerInsideField(pPos) && match.state === 'ended') {
-                startNewMatch(pPos);
+                startNewMatch();
                 return;
             }
 
             if (match.state !== 'playing' || goalPauseTimer > 0) return;
 
-            // [G] Alterna Grab / Soltar ou dá o bote no rival com a bola
             if (e.code === 'KeyG' && ballMesh) {
                 if (ballOwner === 'player') {
                     ballOwner = 'none';
                     kickLockTimer = 0.6;
-                } else if ((ballOwner === 'rival1' || ballOwner === 'rival2')) {
-                    const carrier = ballOwner === 'rival1' ? rival1 : rival2;
-                    if (pPos.distanceTo(carrier.position) < 2.3) {
-                        ballOwner = 'player';
-                        stealCooldown = 1.1;
-                    }
-                } else if (ballOwner === 'none' && pPos.distanceTo(ballMesh.position) < 2.2) {
-                    ballOwner = 'player';
-                    customBallVel.set(0, 0, 0);
+                } else {
+                    executarGrabOuBote();
                 }
             }
 
@@ -594,17 +553,7 @@ window.addEventListener('keydown', (e) => {
             if (e.code === 'KeyF' && isChargingKick && ballMesh) {
                 isChargingKick = false;
                 if (ballOwner === 'player' && match.state === 'playing' && goalPauseTimer <= 0) {
-                    const pPos = (pState && pState.pos) ? pState.pos : player.position;
-                    const yaw = pState ? pState.yaw : player.rotation.y;
-                    const shotDir = getAssistedShotDir(pPos, yaw);
-
-                    const power = 14.0 + kickCharge * 10.0;
-                    const lift = 0.7 + kickCharge * 1.3;
-                    customBallVel.set(shotDir.x * power, lift, shotDir.z * power);
-
-                    ballOwner = 'none';
-                    kickLockTimer = 0.45;
-                    stealCooldown = 0.7;
+                    executarChuteRapido(kickCharge);
                 }
                 kickCharge = 0;
             }
@@ -618,47 +567,47 @@ window.addEventListener('keydown', (e) => {
             lastT = now;
 
             if (performance.now() > floodManualOverrideUntil) {
-            const shouldBeOn = isSceneDark();
-            if (shouldBeOn !== floodOn) {
-                floodOn = shouldBeOn;
-                applyFloodState();
+                const shouldBeOn = isSceneDark();
+                if (shouldBeOn !== floodOn) {
+                    floodOn = shouldBeOn;
+                    applyFloodState();
+                }
             }
-        }
 
-            const pPos = (pState && pState.pos) ? pState.pos : player.position;
-            const yaw = pState ? pState.yaw : player.rotation.y;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
+            const yaw = pState ? pState.yaw : playerRoot.rotation.y;
 
-          //  updateBleachers(dt, pPos);
-          // --- Botões contextuais no mobile ---
-if (isTouch()) {
-    const showGrab =
-        ballOwner === 'player' ||
-        ((ballOwner === 'rival1' || ballOwner === 'rival2') &&
-         pPos.distanceTo(ballOwner === 'rival1' ? rival1.position : rival2.position) < 2.5) ||
-        (ballOwner === 'none' && pPos.distanceTo(ballMesh.position) < 2.2);
-    grabBtnMobile.style.display = showGrab ? 'block' : 'none';
-}
+            // Colisão com a cobertura da arquibancada caso escale os pilares
+            updateStandRoofCollision(pPos);
 
-// --- Prompt do bebedouro ---
-if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
-    fountainPrompt.textContent = '[E] Beber água (recupera vida + biofilia)';
-    fountainPrompt.style.display = 'block';
-} else if (fountainPrompt.textContent.startsWith('[E] Beber')) {
-    fountainPrompt.style.display = 'none';
-}
-          
+            // Prompt do bebedouro
+            if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
+                fountainPrompt.textContent = '[E] Beber água (recupera vida + biofilia)';
+                fountainPrompt.style.display = 'block';
+            } else if (fountainPrompt.textContent.startsWith('[E] Beber')) {
+                fountainPrompt.style.display = 'none';
+            }
 
             if (!ballMesh) return;
 
+            // Sincroniza estado da bola com o botão contextual unificado (mod_hud_contextual.py)
+            if (window.CAMPUS && window.CAMPUS.contexto) {
+                const ctx = window.CAMPUS.contexto;
+                const pertoBolaLivre = ballOwner === 'none' && pPos.distanceTo(ballMesh.position) < 2.3;
+                const pertoRivalComBola = (ballOwner === 'rival1' || ballOwner === 'rival2') &&
+                    pPos.distanceTo(ballOwner === 'rival1' ? rival1.position : rival2.position) < 2.5;
+
+                ctx.comBola = (ballOwner === 'player');
+                ctx.pertoBola = (pertoBolaLivre || pertoRivalComBola);
+                ctx.onGrabBola = executarGrabOuBote;
+                ctx.onChutarBola = () => executarChuteRapido(0.5);
+            }
+
             const inField = isPlayerInsideField(pPos);
 
-            // ==========================================
-            // GERENCIAMENTO DO CICLO DE PARTIDA (INÍCIO / PAUSA / FIM)
-            // ==========================================
             if (inField) {
                 if (match.state === 'idle') {
-                    // Inicia a partida SOMENTE quando o jogador entra no campo (nunca puxa do nada no spawn)
-                    startNewMatch(pPos);
+                    startNewMatch();
                 } else if (match.state === 'paused') {
                     match.state = 'playing';
                     match.banner = '▶️ PARTIDA RETOMADA!';
@@ -666,7 +615,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                     setTimeout(() => { match.banner = ''; updateScoreUI(); }, 1500);
                 }
             } else {
-                // Jogador saiu do campo: pausa a partida e solta a bola caso estivesse com ela
                 if (match.state === 'playing') {
                     match.state = 'paused';
                     match.banner = '';
@@ -677,7 +625,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 }
                 arenaHud.style.display = 'none';
 
-                // Fora do campo, os 2 bots ficam apenas tocando bola entre si no centro sem contar gol nem teleportar você
                 const bobinhoTarget = Math.sin(elapsed * 1.4) > 0 ? rival1.position : rival2.position;
                 ballMesh.visible = true;
                 ballMesh.position.lerp(new THREE.Vector3(bobinhoTarget.x, FLOOR_Y + 0.30, bobinhoTarget.z), 3.0 * dt);
@@ -694,7 +641,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 return;
             }
 
-            // Cronômetro regressivo da partida ativa
             if (goalPauseTimer <= 0) {
                 match.timeLeft -= dt;
                 if (match.timeLeft <= 0) {
@@ -712,7 +658,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 kickCharge = Math.min(1.0, kickCharge + dt * 1.6);
             }
 
-            // Pausa rápida pós-gol antes do próximo kickoff
             if (goalPauseTimer > 0) {
                 goalPauseTimer -= dt;
                 ballMesh.visible = false;
@@ -729,7 +674,7 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 return;
             }
 
-            // 1) POSSE AUTOMÁTICA AO ENCOSTAR NA BOLA LIVRE
+            // Posse automática ao encostar na bola livre
             if (ballOwner === 'none' && kickLockTimer <= 0) {
                 const dPlayer = pPos.distanceTo(ballMesh.position);
                 const dR1 = rival1.position.distanceTo(ballMesh.position);
@@ -747,7 +692,7 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 }
             }
 
-            // 2) DISPUTA DE BOLA ENTRE VOCÊ E O RIVAL PORTADOR
+            // Disputa de bola
             if (stealCooldown <= 0) {
                 if (ballOwner === 'player') {
                     const d1 = pPos.distanceTo(rival1.position);
@@ -772,7 +717,7 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 }
             }
 
-            // 3) MOVIMENTO DA BOLA E JOGO EM EQUIPE DOS 2 RIVAIS (PASSE + TABELA)
+            // Movimento da bola e dos rivais
             if (ballOwner === 'player') {
                 ballMesh.position.set(
                     pPos.x + Math.sin(yaw) * 0.72,
@@ -786,7 +731,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 const carrier = carrierObj.mesh;
                 const partner = partnerObj.mesh;
 
-                // Portador avança rumo ao gol esquerdo
                 const toWestGoal = new THREE.Vector3(GOAL_WEST_X, FLOOR_Y, CAMPO_Z + carrierObj.homeOffsetZ * 0.5).sub(carrier.position);
                 toWestGoal.y = 0;
                 const distToGoal = toWestGoal.length();
@@ -801,7 +745,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                     carrier.position.z + toWestGoal.z * 0.72
                 );
 
-                // Parceiro corre aberto na outra ala para receber passe (ultrapassagem)
                 const openWingZ = carrier.position.z > CAMPO_Z ? CAMPO_Z - 2.6 : CAMPO_Z + 2.6;
                 const supportTarget = new THREE.Vector3(
                     Math.max(GOAL_WEST_X + 3.0, carrier.position.x - 3.2),
@@ -816,7 +759,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                     partner.lookAt(ballMesh.position.x, FLOOR_Y, ballMesh.position.z);
                 }
 
-                // Se você pressionar o portador (< 2.5m) e o parceiro estiver livre, ele TOCA A BOLA para o companheiro!
                 const playerPressing = pPos.distanceTo(carrier.position) < 2.6;
                 const partnerFree = pPos.distanceTo(partner.position) > 2.8;
                 if (playerPressing && partnerFree && carrierObj.passCooldown <= 0 && distToGoal > 5.0) {
@@ -830,13 +772,11 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                     partnerObj.passCooldown = 2.4;
                     customBallVel.set(passDir.x * Math.min(12.5, passDist * 2.1), 0.3, passDir.z * Math.min(12.5, passDist * 2.1));
                 } else if (distToGoal < 5.2) {
-                    // Finalização no gol esquerdo
                     ballOwner = 'none';
                     kickLockTimer = 0.5;
                     customBallVel.set(-13.0, 0.85, (Math.random() - 0.5) * 2.5);
                 }
             } else {
-                // Bola livre
                 ballMesh.position.addScaledVector(customBallVel, dt);
                 if (ballMesh.position.y > FLOOR_Y + 0.30 || customBallVel.y > 0) {
                     customBallVel.y -= 15.0 * dt;
@@ -849,9 +789,8 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 customBallVel.z *= Math.max(0, 1 - 1.3 * dt);
             }
 
-            // 4) MARCAÇÃO COORDENADA QUANDO OS RIVAIS ESTÃO SEM A BOLA
+            // Marcação coordenada
             if (ballOwner !== 'rival1' && ballOwner !== 'rival2') {
-                // Rival mais perto dá o bote em você/bola; o segundo fecha a linha de chute do gol leste
                 const d1 = rival1.position.distanceTo(ballMesh.position);
                 const d2 = rival2.position.distanceTo(ballMesh.position);
                 const presser = d1 <= d2 ? rival1 : rival2;
@@ -866,7 +805,6 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                     presser.lookAt(presser.position.x + dirPress.x, FLOOR_Y, presser.position.z + dirPress.z);
                 }
 
-                // Segundo rival protege a entrada da área direita
                 const coverTarget = new THREE.Vector3(GOAL_EAST_X - 3.2, FLOOR_Y, (pPos.z + CAMPO_Z) * 0.5);
                 const dirCover = coverTarget.sub(cover.position);
                 dirCover.y = 0;
@@ -877,7 +815,7 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 }
             }
 
-            // 5) DETECÇÃO DE GOL (APENAS COM PARTIDA ATIVA E JOGADOR NO CAMPO)
+            // Detecção de gol
             const inGoalMouthZ = Math.abs(ballMesh.position.z - CAMPO_Z) <= GOAL_HALF_W;
             if (ballMesh.position.x >= GOAL_EAST_X && inGoalMouthZ) {
                 triggerGoal('player', pPos);
@@ -888,7 +826,7 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
                 return;
             }
 
-            // 6) REBATE NAS LINHAS LATERAIS E DE FUNDO
+            // Rebate nas linhas
             const minX = CAMPO_X - CAMPO_W * 0.5 + 0.35;
             const maxX = CAMPO_X + CAMPO_W * 0.5 - 0.35;
             const minZ = CAMPO_Z - CAMPO_D * 0.5 + 0.35;
@@ -898,17 +836,17 @@ if (pPos.distanceTo(drinkingFountain.position) < 2.4) {
             if (ballMesh.position.z < minZ) { ballMesh.position.z = minZ; customBallVel.z *= -0.65; }
             if (ballMesh.position.z > maxZ) { ballMesh.position.z = maxZ; customBallVel.z *= -0.65; }
 
-            // 7) HUD CONTEXTUAL
+            // HUD contextual
             arenaHud.style.display = 'block';
             if (ballOwner === 'player') {
                 const pct = Math.round(kickCharge * 100);
                 arenaHud.textContent = isChargingKick
                     ? `🔥 Força do Chute: ${pct}% — Solte [F] para finalizar!`
-                    : `⚽ Drible a dupla rival! [F] Chutar • [G] Soltar`;
+                    : `⚽ Drible a dupla rival! [E] ou [F] Chutar`;
             } else if (ballOwner === 'rival1' || ballOwner === 'rival2') {
-                arenaHud.textContent = `🏃 Dupla rival tocando bola! Encoste no portador ou aperte [G] para roubar`;
+                arenaHud.textContent = `🏃 Dupla rival tocando bola! Encoste no portador ou aperte [E] para roubar`;
             } else {
-                arenaHud.textContent = `⚽ Corra até a bola para dominar!`;
+                arenaHud.textContent = `⚽ Corra até a bola ou aperte [E] para dominar!`;
             }
         }
         requestAnimationFrame(updateArena);
@@ -924,6 +862,6 @@ def render_arena_campus():
         """
         - **Ciclo de Partida (`1:30` ou `3 gols`):** Inicia automaticamente ao pisar no gramado (`X=38, Z=63`) e entra em pausa se você sair do campo (sem teleportar o jogador fora do campo).
         - **Dupla Rival Coordenada:** Os dois adversários jogam em equipe — um avança com a bola enquanto o parceiro abre na ala para receber passes quando você pressiona a marcação.
-        - **Arquibancada Interativa:** Suba degrau por degrau e aperte **`[E]`** para sentar e assistir ao jogo.
+        - **Torres & Arquibancada Escaláveis:** Suba pelos postes dos refletores ou pilares e aperte **`[E]`** para dominar/chutar a bola.
         """
     )
