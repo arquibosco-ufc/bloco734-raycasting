@@ -73,8 +73,25 @@ def get_css_mobile_iframe() -> str:
           background: rgba(37, 99, 235, 0.95) !important;
           border: 3px solid #93c5fd !important;
           box-shadow: 0 8px 25px rgba(37, 99, 235, 0.65) !important;
-          transition: transform 0.12s ease, background 0.2s ease !important;
+          transition: transform 0.12s ease, background 0.2s ease, opacity 0.2s ease !important;
         }
+
+        /* Discreto quando não há alvo contextual próximo */
+        body:not(.ctx-creto):not(.ctx-climb):not(.ctx-photo):not(.ctx-grab):not(.ctx-biofilia):not(.ctx-interact) #btn-interact {
+          opacity: 0.45 !important;
+          background: rgba(15, 23, 42, 0.78) !important;
+          border-color: rgba(148, 163, 184, 0.45) !important;
+          box-shadow: none !important;
+        }
+
+        /* Destaque verde/esmeralda em interações de Biofilia (gatos, cachorro, desenho, natureza) */
+        body.ctx-biofilia #btn-interact {
+          opacity: 1 !important;
+          background: rgba(5, 150, 105, 0.95) !important;
+          border-color: #6ee7b7 !important;
+          box-shadow: 0 8px 25px rgba(16, 185, 129, 0.65) !important;
+        }
+
         #btn-interact:active { transform: scale(0.92) !important; }
       }
     </style>
