@@ -175,13 +175,7 @@ aba_jogo, aba_criativo, aba_ray, aba_matriz = st.tabs(
     ]
 )
 
-with aba_criativo:
-    lista_tf = render_aba_modo_criativo()
-
 with aba_jogo:
-    # Garante que mesmo antes de clicar na aba criativa, o histórico salvo seja lido
-    lista_tf = st.session_state.get("creative_transforms", [])
-
     html_jogo = get_html_cena_base(
         modo_noite=modo_noite,
         ativar_sol=ativar_sol,
@@ -195,12 +189,17 @@ with aba_jogo:
         f"<script>\n{get_js_praca()}\n</script>",
         f"<script>\n{get_js_biofilia()}\n</script>",
         f"<script>\n{get_js_estadio()}\n</script>",
-        f"<script>\n{get_js_modo_criativo(transformacoes_iniciais=lista_tf, modo_criativo_ativo=bool(lista_tf))}\n</script>",
     ])
     html_jogo = html_jogo.replace("__SCRIPTS_MODULOS__", scripts_modulos)
 
     components.html(html_jogo, height=680, scrolling=False)
 
+with aba_criativo:
+    render_aba_modo_criativo(
+        modo_noite=modo_noite,
+        ativar_sol=ativar_sol,
+        ativar_spots=ativar_spots,
+    )
 with aba_ray:
     render_aba_raycasting(modo_noite=modo_noite)
 
