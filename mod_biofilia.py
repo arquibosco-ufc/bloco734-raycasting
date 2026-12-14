@@ -1,6 +1,6 @@
 # mod_biofilia.py
-# Módulo incremental (Pacote 3): Biofilia, Gatos, Escultura Parkour, Fonte, Café/Bebedouros e Aspersores
-# Alinhado ao sistema de coordenadas do Bloco 734 (Primeiro Octante, piso Y = 0.2)
+# Módulo incremental (Pacote 3): Biofilia, Gatos (Cutscene Agachada), Cachorro Guarda (Quest Almoço RU),
+# Quest de Desenho (estilo AC Shadows), Escultura Parkour, Fonte e Aspersores.
 
 def get_js_biofilia() -> str:
     return r"""
@@ -16,19 +16,22 @@ def get_js_biofilia() -> str:
     }, 220);
 
     function initBiofiliaModule(scene, player, pState) {
-        console.log("[MOD] Biofilia, Cotidiano e Cutscenes carregados no Bloco 734.");
+        console.log("[MOD] Biofilia: Cutscene Gato, Cão Guarda do Lab e Quest de Desenho ativos.");
 
         const FLOOR_Y = 0.2;
+        const playerRoot = player.grp || player;
 
         function setPlayerCoords(x, y, z) {
             if (pState && pState.pos) {
                 pState.pos.set(x, y, z);
             }
-            player.position.set(x, y, z);
+            if (playerRoot.position) {
+                playerRoot.position.set(x, y, z);
+            }
         }
 
         // ==========================================
-        // 1. ÁUDIO PROCEDURAL (RONRONAR, COAXAR, ASPERSOR)
+        // 1. ÁUDIO PROCEDURAL (RONRONAR, LATIDO, COAXAR, ASPERSOR, LÁPIS)
         // ==========================================
         class BioAudio {
             constructor() {
@@ -65,6 +68,41 @@ def get_js_biofilia() -> str:
                 gain.connect(this.ctx.destination);
                 osc.start(now); lfo.start(now);
                 osc.stop(now + 2.45); lfo.stop(now + 2.45);
+            }
+            playBark() {
+                this.ensure();
+                [0, 0.22].forEach((offset) => {
+                    const now = this.ctx.currentTime + offset;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                });
+            }
+            playSketchStroke() {
+                this.ensure();
+                const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.25, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+                }
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 1800;
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.09;
+                src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+                src.start();
             }
             playCroak() {
                 this.ensure();
@@ -125,7 +163,7 @@ def get_js_biofilia() -> str:
         const bioAudio = new BioAudio();
 
         // ==========================================
-        // 2. HUD DE INTERAÇÃO E STATUS DE BIOFILIA
+        // 2. HUD DE INTERAÇÃO, BALÃO DE DIÁLOGO E CANVAS DE DESENHO
         // ==========================================
         const bioPrompt = document.createElement('div');
         bioPrompt.style.cssText = `
@@ -145,19 +183,65 @@ def get_js_biofilia() -> str:
             padding: 5px 12px; font-family: sans-serif; font-size: 11.5px;
             z-index: 12; pointer-events: none;
         `;
-        bioStatusBadge.innerHTML = '🌿 Humor: Normal | 💧 Garrafa: 50%';
+        bioStatusBadge.innerHTML = '🌿 Humor: Normal | 🎨 Croquis: 0/2';
         document.body.appendChild(bioStatusBadge);
+
+        // Balão de diálogo cinematográfico para cutscene com o gato / cão
+        const speechBubble = document.createElement('div');
+        speechBubble.style.cssText = `
+            position: fixed; top: 24%; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.94); color: #fdf2f8;
+            border: 2px solid #f472b6; border-radius: 18px;
+            padding: 12px 22px; font-family: sans-serif; font-size: 15px;
+            font-weight: 700; display: none; z-index: 10001;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.55); text-align: center;
+            pointer-events: none;
+        `;
+        document.body.appendChild(speechBubble);
+
+        // Overlay Canvas 2D estilo Assassin's Creed Shadows para Quest de Desenho
+        const sketchOverlay = document.createElement('div');
+        sketchOverlay.style.cssText = `
+            position: fixed; inset: 0; display: none; align-items: center;
+            justify-content: flex-end; padding-right: 6vw;
+            background: radial-gradient(circle at 35% 50%, rgba(15,23,42,0.12), rgba(15,23,42,0.68));
+            z-index: 10002; pointer-events: none;
+        `;
+        const sketchCard = document.createElement('div');
+        sketchCard.style.cssText = `
+            background: #f5ebd6; border: 4px solid #78350f; border-radius: 14px;
+            padding: 14px 18px; box-shadow: 0 18px 45px rgba(0,0,0,0.65);
+            width: min(360px, 84vw); color: #292524; font-family: Georgia, serif;
+        `;
+        const sketchTitle = document.createElement('div');
+        sketchTitle.style.cssText = 'font-size: 15px; font-weight: bold; margin-bottom: 8px; color: #451a03; border-bottom: 1px solid #d6c39c; padding-bottom: 4px;';
+        const sketchCanvas = document.createElement('canvas');
+        sketchCanvas.width = 320;
+        sketchCanvas.height = 210;
+        sketchCanvas.style.cssText = 'width: 100%; height: auto; background: #fbf5e6; border: 1px dashed #a89674; border-radius: 8px;';
+        const sketchSub = document.createElement('div');
+        sketchSub.style.cssText = 'font-size: 12px; margin-top: 8px; font-style: italic; color: #57534e;';
+        sketchCard.append(sketchTitle, sketchCanvas, sketchSub);
+        sketchOverlay.appendChild(sketchCard);
+        document.body.appendChild(sketchOverlay);
 
         let moodText = 'Normal';
         let bottleWater = 50;
+        let completedSketches = new Set();
 
         function updateStatusBadge(toastMsg = null) {
-            bioStatusBadge.innerHTML = `🌿 Humor: <strong>${moodText}</strong> | 💧 Garrafa: <strong>${bottleWater}%</strong>`;
+            bioStatusBadge.innerHTML = `🌿 Humor: <strong>${moodText}</strong> | 🎨 Croquis: <strong>${completedSketches.size}/2</strong>`;
             if (toastMsg) {
                 bioPrompt.textContent = toastMsg;
                 bioPrompt.style.display = 'block';
                 clearTimeout(bioPrompt._lock);
-                bioPrompt._lock = setTimeout(() => { bioPrompt._lock = null; }, 2200);
+                bioPrompt._lock = setTimeout(() => { bioPrompt._lock = null; }, 2400);
+            }
+        }
+
+        function grantBioPoints(pts, reason) {
+            if (window.CAMPUS && typeof window.CAMPUS.addBiophilia === 'function') {
+                window.CAMPUS.addBiophilia(pts, reason);
             }
         }
 
@@ -184,14 +268,24 @@ def get_js_biofilia() -> str:
         const bioInteractables = [];
         const solidColliders = [];
 
+        // Caderno de croquis na mão do personagem durante a cutscene de desenho
+        const sketchBookMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.38, 0.04, 0.28),
+            new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 })
+        );
+        sketchBookMesh.position.set(0, 0.78, 0.36);
+        sketchBookMesh.rotation.x = 0.35;
+        sketchBookMesh.visible = false;
+        playerRoot.add(sketchBookMesh);
+
         // ==========================================
-        // 3. GATOS PELO CAMPUS (DENTRO DA ÁREA DO BLOCO 734)
+        // 3. GATOS PELO CAMPUS + CUTSCENE AGACHADO CONVERSANDO
         // ==========================================
         const cats = [];
         const catConfigs = [
-            { x: 13.5, z: 29.5, color: 0xf97316 },  // Gato Laranja (Bosque Oeste)
-            { x: 61.5, z: 29.0, color: 0x1e293b },  // Gato Preto (Perto do RU)
-            { x: 21.0, z: 58.0, color: 0xf8fafc }   // Gato Branco (Ao lado do Campo)
+            { x: 13.5, z: 29.5, color: 0xf97316, name: 'Paçoca', line: '🐱 Paçoca: "Miau! Você trouxe carinho? Continue cuidando do bosque do CT!"' },
+            { x: 61.5, z: 29.0, color: 0x1e293b, name: 'Fumaça', line: '🐈‍⬛ Fumaça: "Prrr... Dica: o cachorro dos fundos do Lab está morrendo de fome pelo almoço do RU!"' },
+            { x: 21.0, z: 58.0, color: 0xf8fafc, name: 'Floco',  line: '🤍 Floco: "Miau~ Depois do futebol, relaxar na grama recupera as energias!"' }
         ];
 
         catConfigs.forEach((cfg, idx) => {
@@ -215,30 +309,286 @@ def get_js_biofilia() -> str:
 
             const catObj = {
                 mesh: cat,
+                head,
                 tail,
+                name: cfg.name,
+                line: cfg.line,
                 home: new THREE.Vector3(cfg.x, FLOOR_Y, cfg.z),
                 angle: idx * 2.1,
                 rubTimer: 0
             };
             cats.push(catObj);
 
+            const interagirGato = () => {
+                catObj.rubTimer = 3.2;
+                moodText = 'Biofilia / Relaxado 🐱';
+                bioAudio.playPurr();
+                spawnParticles(cat.position, 0xf472b6, 16, 1.5);
+                grantBioPoints(10, `Carinho em ${cfg.name}`);
+                startCutscene('pet_cat', 3.2, cat.position, { catObj });
+                updateStatusBadge(`🐱 Conversando com ${cfg.name}...`);
+            };
+
             bioInteractables.push({
+                type: 'cat',
                 getPos: () => cat.position,
-                radius: 2.2,
-                label: '[E] Acariciar gato',
-                action: () => {
-                    catObj.rubTimer = 2.6;
-                    moodText = 'Biofilia / Relaxado 🐱';
-                    bioAudio.playPurr();
-                    spawnParticles(cat.position, 0xf472b6, 12, 1.5);
-                    startCutscene('pet_cat', 2.2, cat.position);
-                    updateStatusBadge('🐱 Ronronar! O gato se esfregou na sua perna.');
-                }
+                radius: 2.3,
+                label: `[E] Abaixar e falar com ${cfg.name} 🐱`,
+                action: interagirGato
             });
         });
 
         // ==========================================
-        // 4. ÁRVORES ABRAÇÁVEIS & GRAMADO DO ANJINHO
+        // 4. CACHORRO GUARDA NA PORTA DOS FUNDOS DO LAB + QUEST DO ALMOÇO
+        // ==========================================
+        // Posicionado cobrindo a porta dos fundos do Bloco 734 / Lab de Asfalto (X = 56.5, Z = 48.0)
+        const DOG_GUARD_X = 56.5;
+        const DOG_GUARD_Z = 48.0;
+
+        const guardDog = new THREE.Group();
+        const dogFur = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+        const dogBelly = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 });
+        const collarMat = new THREE.MeshStandardMaterial({ color: 0xdc2626 });
+
+        const dogBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.78), dogFur);
+        dogBody.position.y = 0.44;
+        dogBody.castShadow = true;
+
+        const dogChest = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.36, 0.32), dogBelly);
+        dogChest.position.set(0, 0.46, 0.24);
+
+        const dogCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.10, 12), collarMat);
+        dogCollar.rotation.x = Math.PI / 2;
+        dogCollar.position.set(0, 0.58, 0.38);
+
+        const dogHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, 0.34), dogFur);
+        dogHead.position.set(0, 0.68, 0.50);
+        dogHead.castShadow = true;
+
+        const dogSnout = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.20), dogBelly);
+        dogSnout.position.set(0, 0.62, 0.72);
+
+        const dogTail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.42), dogFur);
+        dogTail.position.set(0, 0.58, -0.45);
+        dogTail.rotation.x = -0.5;
+
+        const dogLegs = [];
+        [[-0.14, 0.26], [0.14, 0.26], [-0.14, -0.26], [0.14, -0.26]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.11), dogFur);
+            leg.position.set(lx, 0.17, lz);
+            guardDog.add(leg);
+            dogLegs.push(leg);
+        });
+
+        guardDog.add(dogBody, dogChest, dogCollar, dogHead, dogSnout, dogTail);
+        guardDog.position.set(DOG_GUARD_X, FLOOR_Y, DOG_GUARD_Z);
+        scene.add(guardDog);
+
+        // Bandeja de almoço no chão quando entregue ao cachorro
+        const dogBowl = new THREE.Group();
+        const bowlTray = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.04, 0.38),
+            new THREE.MeshStandardMaterial({ color: 0xef4444 })
+        );
+        const bowlFood = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.15, 0.13, 0.06, 14),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        );
+        bowlFood.position.y = 0.04;
+        dogBowl.add(bowlTray, bowlFood);
+        dogBowl.position.set(DOG_GUARD_X + 0.85, FLOOR_Y + 0.02, DOG_GUARD_Z + 0.35);
+        dogBowl.visible = false;
+        scene.add(dogBowl);
+
+        const dogState = {
+            status: 'guarding', // 'guarding' | 'lunging' | 'eating'
+            barkCooldown: 0,
+            lungeTimer: 0
+        };
+
+        function alimentarCachorroGuarda() {
+            if (dogState.status === 'eating') {
+                updateStatusBadge('🐕 O cão está comendo feliz! A porta dos fundos do Lab está livre.');
+                return;
+            }
+            const temComida = Boolean(window.CAMPUS?.contexto?.comComida);
+            if (!temComida) {
+                bioAudio.playBark();
+                dogState.status = 'lunging';
+                dogState.lungeTimer = 0.9;
+                speechBubble.innerHTML = '🐕 <em>Grrrr! Au! Au!</em><br><span style="font-size:12px;color:#fde047;">Ele parece estar com muita fome... Pegue um almoço no Refeitório (RU)!</span>';
+                speechBubble.style.display = 'block';
+                clearTimeout(speechBubble._t);
+                speechBubble._t = setTimeout(() => { speechBubble.style.display = 'none'; }, 3000);
+                return;
+            }
+
+            // Consome a comida do Refeitório e libera a passagem
+            if (typeof window.CAMPUS.consumirComidaParaCachorro === 'function') {
+                window.CAMPUS.consumirComidaParaCachorro();
+            } else if (window.CAMPUS.contexto) {
+                window.CAMPUS.contexto.comComida = false;
+            }
+
+            dogState.status = 'eating';
+            dogBowl.visible = true;
+            // Desloca o cão para o lado comendo a bandeja, liberando a porta dos fundos
+            guardDog.position.set(DOG_GUARD_X + 1.35, FLOOR_Y, DOG_GUARD_Z + 0.35);
+            guardDog.lookAt(dogBowl.position.x, FLOOR_Y, dogBowl.position.z);
+
+            moodText = 'Amigo dos Animais 🐕';
+            spawnParticles(guardDog.position, 0xfacc15, 22, 2.0);
+            grantBioPoints(35, 'Alimentou o cão guarda do Laboratório!');
+            startCutscene('feed_dog', 2.4, guardDog.position);
+            updateStatusBadge('🍖 Você deu o almoço ao cão! Ele sentou para comer e liberou o Lab.');
+        }
+
+        bioInteractables.push({
+            type: 'dog',
+            getPos: () => guardDog.position,
+            radius: 2.8,
+            label: '[E] Dar almoço do RU ao cão guarda 🍖',
+            action: alimentarCachorroGuarda
+        });
+
+        // ==========================================
+        // 5. QUEST DE DESENHO (ESTILO ASSASSIN'S CREED SHADOWS)
+        // ==========================================
+        const sketchSpots = [
+            {
+                id: 'sketch_fachada',
+                x: 22.5,
+                z: 22.0,
+                title: 'Croqui I — Fachada Curva do Bloco 734',
+                subtitle: 'Observando a geometria modernista do Centro de Tecnologia...',
+                drawFn: (ctx, t) => {
+                    ctx.clearRect(0, 0, 320, 210);
+                    ctx.strokeStyle = '#292524';
+                    ctx.lineWidth = 1.8;
+                    // Linha do horizonte e calçada
+                    ctx.beginPath();
+                    ctx.moveTo(15, 175);
+                    ctx.lineTo(305 * Math.min(1, t * 2.5), 175);
+                    ctx.stroke();
+
+                    // Arco da fachada curva do Bloco 734
+                    if (t > 0.15) {
+                        const p = Math.min(1, (t - 0.15) / 0.45);
+                        ctx.beginPath();
+                        ctx.arc(160, 230, 145, Math.PI * 1.25, Math.PI * (1.25 + 0.5 * p));
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.arc(160, 230, 105, Math.PI * 1.25, Math.PI * (1.25 + 0.5 * p));
+                        ctx.stroke();
+                    }
+
+                    // Pilares e brises verticais
+                    if (t > 0.5) {
+                        const cols = Math.floor(((t - 0.5) / 0.4) * 9);
+                        for (let i = 0; i <= Math.min(8, cols); i++) {
+                            const ang = Math.PI * (1.28 + i * 0.055);
+                            const x1 = 160 + Math.cos(ang) * 105;
+                            const y1 = 230 + Math.sin(ang) * 105;
+                            const x2 = 160 + Math.cos(ang) * 145;
+                            const y2 = 230 + Math.sin(ang) * 145;
+                            ctx.beginPath();
+                            ctx.moveTo(x1, y1);
+                            ctx.lineTo(x2, y2);
+                            ctx.stroke();
+                        }
+                    }
+
+                    // Copa de árvore lateral
+                    if (t > 0.8) {
+                        ctx.strokeStyle = '#15803d';
+                        ctx.beginPath();
+                        ctx.arc(48, 130, 24 * Math.min(1, (t - 0.8) * 5), 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                }
+            },
+            {
+                id: 'sketch_fonte',
+                x: 16.5,
+                z: 47.5,
+                title: 'Croqui II — Espelho d\'Água & Vitórias-Régias',
+                subtitle: 'Registrando o fluxo da fonte e a natureza do jardim oeste...',
+                drawFn: (ctx, t) => {
+                    ctx.clearRect(0, 0, 320, 210);
+                    ctx.strokeStyle = '#1e3a8a';
+                    ctx.lineWidth = 1.8;
+
+                    // Elipse da fonte
+                    ctx.beginPath();
+                    ctx.ellipse(160, 145, 110, 36, 0, 0, Math.PI * 2 * Math.min(1, t * 2));
+                    ctx.stroke();
+
+                    // Jatos d'água em arco
+                    if (t > 0.3) {
+                        const p = Math.min(1, (t - 0.3) / 0.45);
+                        [-55, -20, 20, 55].forEach((ox) => {
+                            ctx.beginPath();
+                            ctx.moveTo(160 + ox, 142);
+                            ctx.quadraticCurveTo(160 + ox * 0.6, 142 - 75 * p, 160 + ox * 0.2, 142 - 25 * p);
+                            ctx.stroke();
+                        });
+                    }
+
+                    // Vitórias-régias e sapo estilizado
+                    if (t > 0.65) {
+                        ctx.strokeStyle = '#15803d';
+                        ctx.beginPath();
+                        ctx.ellipse(125, 148, 22, 8, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.ellipse(198, 142, 20, 7, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                }
+            }
+        ];
+
+        const sketchRings = [];
+        sketchSpots.forEach((spot) => {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.75, 1.05, 32),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.set(spot.x, FLOOR_Y + 0.03, spot.z);
+            scene.add(ring);
+            sketchRings.push(ring);
+
+            const iniciarDesenho = () => {
+                bioAudio.playSketchStroke();
+                moodText = 'Contemplativo 🎨';
+                sketchTitle.textContent = spot.title;
+                sketchSub.textContent = spot.subtitle;
+                sketchOverlay.style.display = 'flex';
+                sketchBookMesh.visible = true;
+
+                const isFirstTime = !completedSketches.has(spot.id);
+                completedSketches.add(spot.id);
+                if (isFirstTime) {
+                    grantBioPoints(40, `Quest de Desenho: ${spot.title}`);
+                }
+                startCutscene('sketch_quest', 4.2, new THREE.Vector3(spot.x, FLOOR_Y, spot.z), { spot });
+                updateStatusBadge(isFirstTime
+                    ? `🎨 Novo croqui concluído (${completedSketches.size}/2)! +40 Biofilia`
+                    : `🎨 Revisitando croqui (${completedSketches.size}/2)`);
+            };
+
+            bioInteractables.push({
+                type: 'sketch',
+                getPos: () => ring.position,
+                radius: 2.3,
+                label: `[E] Desenhar paisagem (${spot.title}) 🎨`,
+                action: iniciarDesenho
+            });
+        });
+
+        // ==========================================
+        // 6. ÁRVORES ABRAÇÁVEIS & GRAMADO DO ANJINHO
         // ==========================================
         const treeCoords = [
             { x: 9.5, z: 42.0 }, { x: 63.0, z: 16.5 }, { x: 12.0, z: 56.0 }, { x: 62.0, z: 65.0 }
@@ -262,12 +612,14 @@ def get_js_biofilia() -> str:
             scene.add(tree);
 
             bioInteractables.push({
+                type: 'bio_rest',
                 getPos: () => tree.position,
                 radius: 2.5,
                 label: '[E] Abraçar árvore / Tocar folhas',
                 action: () => {
                     moodText = 'Biofilia / Conectado 🌳';
                     spawnParticles(tree.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x4ade80, 22, 2.2);
+                    grantBioPoints(12, 'Conectado com as árvores do campus');
                     startCutscene('hug_tree', 1.8, tree.position);
                     updateStatusBadge('🌳 Energia renovada pela natureza! (+Biofilia)');
                 }
@@ -283,7 +635,7 @@ def get_js_biofilia() -> str:
             scene.add(bush);
         });
 
-        // Zona de Gramado para "Anjinho na Grama" (Sudoeste, ao lado do campo)
+        // Zona de Gramado para "Anjinho na Grama"
         const grassPatch = new THREE.Mesh(
             new THREE.CircleGeometry(3.4, 24),
             new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.95 })
@@ -294,19 +646,21 @@ def get_js_biofilia() -> str:
         scene.add(grassPatch);
 
         bioInteractables.push({
+            type: 'bio_rest',
             getPos: () => grassPatch.position,
             radius: 3.3,
-            label: '[E] Fazer "Anjinho" na grama',
+            label: '[E] Deitar e fazer "Anjinho" na grama',
             action: () => {
                 moodText = 'Paz Interior 🌿';
                 spawnParticles(grassPatch.position, 0x86efac, 24, 1.8);
+                grantBioPoints(15, 'Relaxando no gramado');
                 startCutscene('grass_angel', 2.8, grassPatch.position);
-                updateStatusBadge('🌿 Fazendo anjinho na grama sob o céu do campus!');
+                updateStatusBadge('🌿 Deitado na grama sob o céu do campus!');
             }
         });
 
         // ==========================================
-        // 5. ESCULTURA PARKOUR (CALÇADA SUDESTE LIVRE — FORA DA RUA!)
+        // 7. ESCULTURA PARKOUR & FONTE
         // ==========================================
         const sculptureGroup = new THREE.Group();
         const SCULP_X = 65.5, SCULP_Z = 54.0;
@@ -344,6 +698,7 @@ def get_js_biofilia() -> str:
         });
 
         bioInteractables.push({
+            type: 'bio_rest',
             getPos: () => new THREE.Vector3(SCULP_X, FLOOR_Y + 0.4, SCULP_Z),
             radius: 4.5,
             label: '[E] Parkour: Pular por dentro dos arcos da escultura',
@@ -353,9 +708,7 @@ def get_js_biofilia() -> str:
             }
         });
 
-        // ==========================================
-        // 6. FONTE COM VITÓRIAS-RÉGIAS, SAPOS E DANÇA DAS ÁGUAS (JARDIM OESTE)
-        // ==========================================
+        // Fonte com Vitórias-Régias
         const fountainGroup = new THREE.Group();
         const FOUNT_X = 11.5, FOUNT_Z = 47.5;
         fountainGroup.position.set(FOUNT_X, FLOOR_Y, FOUNT_Z);
@@ -407,22 +760,26 @@ def get_js_biofilia() -> str:
             waterJets.push({ mesh: jet, phase: j * 0.8 });
         }
 
+        const interagirFonte = () => {
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
+            bioAudio.playSplash();
+            spawnParticles(pPos, 0x38bdf8, 18, 2.0);
+            moodText = 'Refrescado 💦';
+            grantBioPoints(12, 'Curtindo a fonte d\'água');
+            startCutscene('wash_face', 1.6, fountainGroup.position);
+            updateStatusBadge('💦 Rosto lavado na fonte! Que refrescante.');
+        };
+
         bioInteractables.push({
+            type: 'fountain',
             getPos: () => fountainGroup.position,
             radius: 4.3,
             label: '[E] Molhar o rosto na fonte | [R] Dança das Águas',
-            action: () => {
-                const pPos = (pState && pState.pos) ? pState.pos : player.position;
-                bioAudio.playSplash();
-                spawnParticles(pPos, 0x38bdf8, 18, 2.0);
-                moodText = 'Refrescado 💦';
-                startCutscene('wash_face', 1.6, fountainGroup.position);
-                updateStatusBadge('💦 Rosto lavado na fonte! Que refrescante.');
-            }
+            action: interagirFonte
         });
 
         window.addEventListener('keydown', (e) => {
-            const pPos = (pState && pState.pos) ? pState.pos : player.position;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
             if (e.code === 'KeyR' && pPos.distanceTo(fountainGroup.position) < 5.0) {
                 fountainDanceActive = !fountainDanceActive;
                 waterJets.forEach(j => j.mesh.visible = fountainDanceActive);
@@ -431,7 +788,7 @@ def get_js_biofilia() -> str:
         });
 
         // ==========================================
-        // 7. BEBEDOUROS DETALHADOS, CAFÉ EXPRESSO & IRRIGAÇÃO DO CAMPO
+        // 8. BEBEDOUROS, CAFÉ, IRRIGAÇÃO & AMIGO
         // ==========================================
         function playDrinkSound() {
             bioAudio.ensure();
@@ -456,7 +813,6 @@ def get_js_biofilia() -> str:
             const grp = new THREE.Group();
             grp.position.set(x, FLOOR_Y, z);
 
-            // Corpo inox do bebedouro
             const body = new THREE.Mesh(
                 new THREE.BoxGeometry(0.58, 1.05, 0.52),
                 new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 })
@@ -464,7 +820,6 @@ def get_js_biofilia() -> str:
             body.position.y = 0.525;
             body.castShadow = true;
 
-            // Cuba superior e torneira cromada
             const basin = new THREE.Mesh(
                 new THREE.BoxGeometry(0.52, 0.08, 0.46),
                 new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2 })
@@ -482,6 +837,7 @@ def get_js_biofilia() -> str:
             scene.add(grp);
 
             bioInteractables.push({
+                type: 'bio_rest',
                 getPos: () => grp.position,
                 radius: 2.2,
                 label: labelText,
@@ -506,6 +862,7 @@ def get_js_biofilia() -> str:
             scene.add(box);
 
             bioInteractables.push({
+                type: 'bio_rest',
                 getPos: () => box.position,
                 radius: 2.2,
                 label: labelText,
@@ -513,10 +870,7 @@ def get_js_biofilia() -> str:
             });
         }
 
-        // Bebedouro ao lado oeste do Campo de Futebol (X = 24.5, Z = 63.0)
         createWaterFountain(24.5, 63.0, '[E] Beber água no bebedouro / Encher garrafinha');
-
-        // Estação próxima ao RU (X = 61.0..63.8, Z = 43.5)
         createDispenser(61.0, 43.5, 0xcbd5e1, '[E] Lavar as mãos na pia externa', () => {
             bioAudio.playSplash();
             updateStatusBadge('🧼 Mãos higienizadas!');
@@ -525,8 +879,8 @@ def get_js_biofilia() -> str:
         createDispenser(63.8, 43.5, 0x451a03, '[E] Tomar café na máquina externa', () => {
             moodText = 'Cafeinado ⚡';
             updateStatusBadge('☕ Café expresso tomado! Energia no máximo.');
-        });  
-        // Painel de Irrigação do Campo de Futebol (Lado Leste do Campo: X = 51.5, Z = 63.0)
+        });
+
         let fieldSprinklersOn = false;
         const sprinklerHeads = [
             new THREE.Vector3(31.0, FLOOR_Y + 0.15, 59.5), new THREE.Vector3(45.0, FLOOR_Y + 0.15, 59.5),
@@ -540,9 +894,6 @@ def get_js_biofilia() -> str:
                 : '🚿 Aspersores do campo DESLIGADOS.');
         });
 
-        // ==========================================
-        // 8. ABRAÇAR AMIGO(A) NA PRAÇA DO BLOCO 734
-        // ==========================================
         const friendNPC = new THREE.Group();
         const fBody = new THREE.Mesh(
             new THREE.CylinderGeometry(0.25, 0.27, 1.1),
@@ -560,6 +911,7 @@ def get_js_biofilia() -> str:
         scene.add(friendNPC);
 
         bioInteractables.push({
+            type: 'bio_rest',
             getPos: () => friendNPC.position,
             radius: 2.3,
             label: '[E] Abraçar amigo(a)',
@@ -576,9 +928,43 @@ def get_js_biofilia() -> str:
         // ==========================================
         let cutscene = null;
         let activeBioItem = null;
+        let savedCamState = null;
 
-        function startCutscene(type, duration, targetPos) {
-            cutscene = { type, timer: duration, max: duration, target: targetPos.clone() };
+        function startCutscene(type, duration, targetPos, extra = {}) {
+            if (pState) {
+                savedCamState = {
+                    camDist: pState.camDist,
+                    camPitch: pState.camPitch,
+                    camYaw: pState.camYaw
+                };
+                pState.inCutscene = true;
+            }
+            cutscene = { type, timer: duration, max: duration, target: targetPos.clone(), extra };
+
+            if (type === 'pet_cat' && extra.catObj) {
+                speechBubble.innerHTML = extra.catObj.line;
+                speechBubble.style.display = 'block';
+            }
+        }
+
+        function endCutscene(pPos) {
+            if (!cutscene) return;
+            playerRoot.rotation.x = 0;
+            playerRoot.rotation.z = 0;
+            playerRoot.scale.set(1, 1, 1);
+            sketchBookMesh.visible = false;
+            sketchOverlay.style.display = 'none';
+            speechBubble.style.display = 'none';
+
+            if (pState) {
+                pState.inCutscene = false;
+                if (savedCamState) {
+                    if (typeof savedCamState.camDist === 'number') pState.camDist = savedCamState.camDist;
+                    if (typeof savedCamState.camPitch === 'number') pState.camPitch = savedCamState.camPitch;
+                }
+            }
+            setPlayerCoords(pPos.x, FLOOR_Y, pPos.z);
+            cutscene = null;
         }
 
         window.addEventListener('keydown', (e) => {
@@ -597,8 +983,15 @@ def get_js_biofilia() -> str:
             const elapsed = now * 0.001;
             lastTime = now;
 
-            const pPos = (pState && pState.pos) ? pState.pos : player.position;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
 
+            // Pulso nos círculos de desenho
+            sketchRings.forEach((r, idx) => {
+                const s = 1.0 + Math.sin(elapsed * 3 + idx) * 0.12;
+                r.scale.set(s, s, 1);
+            });
+
+            // Partículas
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.life -= dt;
@@ -615,17 +1008,58 @@ def get_js_biofilia() -> str:
                 spawnParticles(sp, 0x7dd3fc, 2, 3.2);
             }
 
+            // Animação dos gatos
             cats.forEach(c => {
                 c.tail.rotation.z = Math.sin(elapsed * 5 + c.angle) * 0.35;
                 if (c.rubTimer > 0) {
                     c.rubTimer -= dt;
-                    c.angle += 4.5 * dt;
-                    c.mesh.position.x = pPos.x + Math.cos(c.angle) * 0.65;
-                    c.mesh.position.z = pPos.z + Math.sin(c.angle) * 0.65;
-                    c.mesh.lookAt(pPos.x, FLOOR_Y + 0.2, pPos.z);
+                    c.angle += 3.2 * dt;
+                    c.mesh.position.x = pPos.x + Math.cos(c.angle) * 0.72;
+                    c.mesh.position.z = pPos.z + Math.sin(c.angle) * 0.72;
+                    c.mesh.lookAt(pPos.x, FLOOR_Y + 0.25, pPos.z);
                 }
             });
 
+            // Lógica do Cachorro Guarda na Porta dos Fundos do Laboratório
+            if (dogState.barkCooldown > 0) dogState.barkCooldown -= dt;
+            if (dogState.lungeTimer > 0) dogState.lungeTimer -= dt;
+
+            if (dogState.status === 'eating') {
+                // Sentado feliz abanando o rabo e comendo
+                dogTail.rotation.z = Math.sin(elapsed * 14) * 0.55;
+                dogHead.rotation.x = 0.38 + Math.sin(elapsed * 8) * 0.12;
+                dogBody.rotation.x = -0.22;
+                dogBody.position.y = 0.36;
+            } else {
+                // Em guarda na porta dos fundos do Lab (X = 56.5, Z = 48.0)
+                dogTail.rotation.z = Math.sin(elapsed * 6) * 0.2;
+                const distToDog = Math.hypot(pPos.x - DOG_GUARD_X, pPos.z - DOG_GUARD_Z);
+                guardDog.lookAt(pPos.x, FLOOR_Y, pPos.z);
+
+                if (distToDog < 3.6 && !cutscene) {
+                    const temComida = Boolean(window.CAMPUS?.contexto?.comComida);
+                    if (!temComida) {
+                        // Avança e bloqueia passagem se o jogador não tiver almoço do RU
+                        if (dogState.barkCooldown <= 0) {
+                            bioAudio.playBark();
+                            dogState.barkCooldown = 2.6;
+                            updateStatusBadge('🐕 Cão guarda avançando! Pegue almoço no RU para acalmá-lo.');
+                        }
+                        if (distToDog < 1.85) {
+                            const pushDir = new THREE.Vector3(pPos.x - DOG_GUARD_X, 0, pPos.z - DOG_GUARD_Z);
+                            if (pushDir.length() < 0.01) pushDir.set(0, 0, -1);
+                            pushDir.normalize();
+                            setPlayerCoords(
+                                DOG_GUARD_X + pushDir.x * 1.95,
+                                pPos.y,
+                                DOG_GUARD_Z + pushDir.z * 1.95
+                            );
+                        }
+                    }
+                }
+            }
+
+            // Fonte e Sapo
             if (fountainDanceActive) {
                 waterJets.forEach(j => {
                     const h = 0.6 + Math.abs(Math.sin(elapsed * 3.5 + j.phase)) * 1.9;
@@ -650,39 +1084,93 @@ def get_js_biofilia() -> str:
                 }
             });
 
-            // Cutscenes atuando diretamente em pState.pos para não conflitar com o loop do app.py
+            // ==========================================
+            // EXECUÇÃO DAS CUTSCENES
+            // ==========================================
             if (cutscene) {
                 cutscene.timer -= dt;
-                const progress = 1 - (cutscene.timer / cutscene.max);
+                const progress = Math.min(1, 1 - (cutscene.timer / cutscene.max));
 
-                if (cutscene.type === 'grass_angel') {
-                    player.rotation.x = -Math.PI / 2;
+                if (cutscene.type === 'pet_cat') {
+                    // Personagem vira para o gato, agacha suavemente e aproxima a câmera
+                    const ang = Math.atan2(cutscene.target.x - pPos.x, cutscene.target.z - pPos.z);
+                    if (pState) {
+                        pState.yaw = ang;
+                        if (typeof pState.camDist === 'number') {
+                            pState.camDist += (2.5 - pState.camDist) * 0.12;
+                        }
+                        if (typeof pState.camPitch === 'number') {
+                            pState.camPitch += (0.28 - pState.camPitch) * 0.12;
+                        }
+                    }
+                    playerRoot.rotation.y = ang;
+                    // Interpolação de agachamento (joelhos dobrados + inclinação do tronco)
+                    const crouchEase = Math.sin(progress * Math.PI);
+                    playerRoot.scale.set(1, 1 - crouchEase * 0.28, 1);
+                    playerRoot.rotation.x = crouchEase * 0.35;
+                    setPlayerCoords(pPos.x, FLOOR_Y - crouchEase * 0.22, pPos.z);
+
+                } else if (cutscene.type === 'sketch_quest') {
+                    // Cutscene estilo Assassin's Creed Shadows: ajoelha com caderno + pan de câmera + desenho 2D
+                    const targetLookX = cutscene.extra.spot.id === 'sketch_fachada' ? 37.0 : 11.5;
+                    const targetLookZ = cutscene.extra.spot.id === 'sketch_fachada' ? 42.0 : 47.5;
+                    const ang = Math.atan2(targetLookX - pPos.x, targetLookZ - pPos.z);
+                    if (pState) {
+                        pState.yaw = ang;
+                        if (typeof pState.camYaw === 'number') {
+                            pState.camYaw += 0.28 * dt; // Pan orbital lento
+                        }
+                        if (typeof pState.camDist === 'number') {
+                            pState.camDist += (3.4 - pState.camDist) * 0.08;
+                        }
+                    }
+                    playerRoot.rotation.y = ang;
+                    playerRoot.scale.set(1, 0.74, 1);
+                    playerRoot.rotation.x = 0.22;
+                    setPlayerCoords(cutscene.target.x, FLOOR_Y - 0.18, cutscene.target.z);
+
+                    const ctx2d = sketchCanvas.getContext('2d');
+                    if (ctx2d && cutscene.extra.spot) {
+                        cutscene.extra.spot.drawFn(ctx2d, progress);
+                    }
+
+                } else if (cutscene.type === 'feed_dog') {
+                    const ang = Math.atan2(cutscene.target.x - pPos.x, cutscene.target.z - pPos.z);
+                    if (pState) pState.yaw = ang;
+                    const crouch = Math.sin(progress * Math.PI);
+                    playerRoot.rotation.x = crouch * 0.42;
+                    setPlayerCoords(pPos.x, FLOOR_Y - crouch * 0.2, pPos.z);
+
+                } else if (cutscene.type === 'grass_angel') {
+                    playerRoot.rotation.x = -Math.PI / 2;
                     setPlayerCoords(grassPatch.position.x, FLOOR_Y + 0.35, grassPatch.position.z);
-                    player.rotation.z = Math.sin(elapsed * 12) * 0.22;
+                    playerRoot.rotation.z = Math.sin(elapsed * 12) * 0.22;
+
                 } else if (cutscene.type === 'parkour_sculpture') {
                     const curZ = (SCULP_Z - 3.4) + progress * 6.8;
                     const curY = FLOOR_Y + Math.abs(Math.sin(progress * Math.PI * 3)) * 1.05;
                     setPlayerCoords(SCULP_X, curY, curZ);
                     if (pState) pState.yaw = 0;
+
                 } else if (cutscene.type === 'drink_water') {
                     const ang = Math.atan2(cutscene.target.x - pPos.x, cutscene.target.z - pPos.z);
                     if (pState) pState.yaw = ang;
-                    player.rotation.x = 0.35; // Inclina o tronco sobre o bico do bebedouro                    
-                } else if (cutscene.type === 'pet_cat' || cutscene.type === 'wash_face') {
+                    playerRoot.rotation.x = 0.35;
+
+                } else if (cutscene.type === 'wash_face') {
                     setPlayerCoords(pPos.x, FLOOR_Y - 0.25, pPos.z);
+
                 } else if (cutscene.type === 'hug_friend' || cutscene.type === 'hug_tree') {
                     const ang = Math.atan2(cutscene.target.x - pPos.x, cutscene.target.z - pPos.z);
                     if (pState) pState.yaw = ang;
                 }
 
                 if (cutscene.timer <= 0) {
-                    player.rotation.x = 0;
-                    player.rotation.z = 0;
-                    setPlayerCoords(pPos.x, FLOOR_Y, pPos.z);
-                    cutscene = null;
+                    endCutscene(pPos);
                 }
             }
 
+            // Detecta item de biofilia mais próximo
             activeBioItem = null;
             let bestDist = Infinity;
             for (const item of bioInteractables) {
@@ -691,6 +1179,22 @@ def get_js_biofilia() -> str:
                     bestDist = d;
                     activeBioItem = item;
                 }
+            }
+
+            // Sincroniza todas as zonas de biofilia com o botão contextual unificado (PC + Mobile)
+            if (window.CAMPUS && window.CAMPUS.contexto) {
+                const ctx = window.CAMPUS.contexto;
+                ctx.pertoGato = Boolean(activeBioItem && activeBioItem.type === 'cat');
+                ctx.pertoFonte = Boolean(activeBioItem && activeBioItem.type === 'fountain');
+                ctx.pertoZonaDescanso = Boolean(activeBioItem && activeBioItem.type === 'bio_rest');
+                ctx.pertoCachorroGuarda = Boolean(activeBioItem && activeBioItem.type === 'dog');
+                ctx.pertoPontoDesenho = Boolean(activeBioItem && activeBioItem.type === 'sketch');
+
+                if (ctx.pertoGato && activeBioItem) ctx.onInteragirGato = activeBioItem.action;
+                if (ctx.pertoFonte && activeBioItem) ctx.onInteragirFonte = activeBioItem.action;
+                if (ctx.pertoZonaDescanso && activeBioItem) ctx.onDeitarBiofilia = activeBioItem.action;
+                if (ctx.pertoCachorroGuarda && activeBioItem) ctx.onAlimentarCachorro = activeBioItem.action;
+                if (ctx.pertoPontoDesenho && activeBioItem) ctx.onDesenharQuest = activeBioItem.action;
             }
 
             if (!bioPrompt._lock) {
