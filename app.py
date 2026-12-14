@@ -167,7 +167,7 @@ with st.sidebar:
 # ==============================================================================
 # ABAS PRINCIPAIS DA APLICAÇÃO
 # ==============================================================================
-aba_jogo, aba_ray, aba_matriz = st.tabs(
+aba_jogo, aba_criativo, aba_ray, aba_matriz = st.tabs(
     [
         "🕹️ Modo Jogo 3D Interativo (WebGL)", 
         "🎨 Modo Criativo (Transformações 3D)",
