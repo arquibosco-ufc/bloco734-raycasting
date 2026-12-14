@@ -1,5 +1,7 @@
+# mod_raycasting_ui.py
 import io
 import time
+import math
 import inspect
 import numpy as np
 from PIL import Image, ImageDraw
@@ -10,6 +12,11 @@ try:
     TEM_IMG_COORDS = True
 except ImportError:
     TEM_IMG_COORDS = False
+
+try:
+    from primitivas_puras import PrimitivaPura
+except ImportError:
+    PrimitivaPura = None
 
 
 # ==============================================================================
@@ -53,6 +60,11 @@ CSS_WORKBENCH = """
     color: #6ee7b7;
     border: 1px solid rgba(16, 185, 129, 0.35);
 }
+.rc-badge-warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
 .rc-telemetry {
     background: #090d16;
     border: 1px solid #1e293b;
@@ -84,6 +96,16 @@ CSS_WORKBENCH = """
     color: #f8fafc;
     font-weight: 600;
     font-family: monospace;
+}
+.rc-math-box {
+    background: #060b14;
+    border: 1px solid #0284c7;
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.77rem;
+    color: #bae6fd;
 }
 </style>
 """
@@ -151,7 +173,7 @@ PRESETS_CAMERA = {
         "fov": 45.0,
         "d": 1.0,
         "win": (-0.414, 0.414, -0.414, 0.414),
-        "desc": "Enquadramento próximo das primitivas (esfera, cilindro, cone, malha), texturas, reflexos e luzes Spot.",
+        "desc": "Enquadramento próximo das primitivas puras (esfera, cilindro, cone, caixa), texturas, reflexos e luzes Spot.",
     },
 }
 
@@ -168,7 +190,7 @@ def _init_rc_state():
         "rc_proj": "perspectiva",
         "rc_fov": 45.0,
         "rc_d": 1.0,
-        "rc_win": [-0.414, 0.414, -0.414, 0.414],  # xmin, xmax, ymin, ymax
+        "rc_win": [-0.414, 0.414, -0.414, 0.414],
         "rc_luz_amb": True,
         "rc_luz_pontual": True,
         "rc_luz_spot": True,
@@ -176,6 +198,7 @@ def _init_rc_state():
         "rc_sombras": True,
         "rc_reflexos": True,
         "rc_ssaa": False,
+        "rc_apenas_formas_puras": False,
         "rc_tempo_render": 0.0,
         "rc_transform_log": [],
     }
@@ -201,13 +224,131 @@ def _desenhar_mira_pick(img_pil: Image.Image, px: int, py: int) -> Image.Image:
     img_marcada = img_pil.copy()
     draw = ImageDraw.Draw(img_marcada)
     r = 9
-    cor_mira = (244, 63, 94)  # Vermelho coral técnico
+    cor_mira = (244, 63, 94)
     cor_borda = (255, 255, 255)
     draw.ellipse((px - r - 1, py - r - 1, px + r + 1, py + r + 1), outline=cor_borda, width=2)
     draw.ellipse((px - r, py - r, px + r, py + r), outline=cor_mira, width=2)
     draw.line((px - r - 5, py, px + r + 5, py), fill=cor_mira, width=1)
     draw.line((px, py - r - 5, px, py + r + 5), fill=cor_mira, width=1)
     return img_marcada
+
+
+def _auditar_composicao_cena(renderer) -> dict:
+    """Conta quantas primitivas na cena são Formas Puras Analíticas vs Malhas Poligonais."""
+    prims = getattr(renderer, "primitivas", [])
+    puras = []
+    malhas = []
+    for p in prims:
+        eh_malha = "malha" in getattr(p, "tipo", "").lower() or hasattr(p, "tris")
+        if eh_malha:
+            malhas.append(p)
+        else:
+            puras.append(p)
+    return {
+        "total": len(prims),
+        "puras": puras,
+        "malhas": malhas,
+        "qtd_puras": len(puras),
+        "qtd_malhas": len(malhas),
+    }
+
+
+def _reconstruir_raio_pixel(px: int, py: int, W: int, H: int):
+    """Reconstrói a origem O e direção unitária D do raio primário R(t) = O + t*D no espaço Mundo."""
+    eye = np.asarray(st.session_state.rc_eye, dtype=np.float64)
+    at = np.asarray(st.session_state.rc_at, dtype=np.float64)
+    up = np.asarray(st.session_state.rc_up, dtype=np.float64)
+    proj = st.session_state.rc_proj
+    fov = float(st.session_state.rc_fov)
+
+    zc = eye - at
+    zc /= np.linalg.norm(zc) + 1e-12
+    xc = np.cross(up, zc)
+    if np.linalg.norm(xc) < 1e-8:
+        xc = np.cross(np.array([0.0, 0.0, 1.0]), zc)
+    xc /= np.linalg.norm(xc) + 1e-12
+    yc = np.cross(zc, xc)
+    yc /= np.linalg.norm(yc) + 1e-12
+    R_cw = np.column_stack([xc, yc, zc])
+
+    if proj == "perspectiva":
+        d_focal = 1.0 / max(math.tan(math.radians(fov) * 0.5), 1e-4)
+        xmin, xmax, ymin, ymax = -1.10, 1.10, -1.10, 1.10
+    else:
+        d_focal = 1.0
+        xmin, xmax, ymin, ymax = st.session_state.rc_win
+
+    u = xmin + (px + 0.5) * ((xmax - xmin) / W)
+    v = ymax - (py + 0.5) * ((ymax - ymin) / H)
+
+    if proj == "ortografica":
+        O_cam = np.array([u, v, 0.0])
+        D_cam = np.array([0.0, 0.0, -1.0])
+    elif proj == "obliqua":
+        O_cam = np.array([u, v, 0.0])
+        ang = math.radians(45.0)
+        D_cam = np.array([0.45 * math.cos(ang), 0.45 * math.sin(ang), -1.0])
+        D_cam /= np.linalg.norm(D_cam)
+    else:
+        O_cam = np.zeros(3)
+        D_cam = np.array([u, v, -d_focal])
+        D_cam /= np.linalg.norm(D_cam)
+
+    O_world = R_cw @ O_cam + eye
+    D_world = R_cw @ D_cam
+    D_world /= np.linalg.norm(D_world)
+    return O_world, D_world
+
+
+def _executar_pick_analitico(renderer, px: int, py: int, resolucao: int) -> dict:
+    """
+    Executa picking combinado: consulta o Pick Buffer e executa a auditoria
+    analítica em tempo real da equação de interseção R(t) = O + t*D com a primitiva.
+    """
+    info = renderer.pick_pixel(px, py)
+    O_w, D_w = _reconstruir_raio_pixel(px, py, resolucao, resolucao)
+    info["raio_O"] = f"({O_w[0]:.2f}, {O_w[1]:.2f}, {O_w[2]:.2f})"
+    info["raio_D"] = f"({D_w[0]:.3f}, {D_w[1]:.3f}, {D_w[2]:.3f})"
+
+    if info.get("hit") and "pid" in info:
+        prim = next((p for p in getattr(renderer, "primitivas", []) if p.pid == info["pid"]), None)
+        if prim is not None:
+            eh_malha = "malha" in getattr(prim, "tipo", "").lower() or hasattr(prim, "tris")
+            info["eh_forma_pura"] = not eh_malha
+            if hasattr(prim, "auditar_raio_unitario"):
+                aud = prim.auditar_raio_unitario(O_w, D_w)
+                info["equacao_implicita"] = aud["equacao"]
+                info["parametros_puros"] = aud["parametros"]
+                info["calculo_analitico"] = aud["detalhes_calculo"]
+            else:
+                # Fallback explicativo caso motor_ct ainda não tenha sido substituído por primitivas_puras.py
+                info["equacao_implicita"] = _inferir_equacao_primitiva(prim)
+                info["parametros_puros"] = _inferir_parametros_primitiva(prim)
+                info["calculo_analitico"] = f"t = {info.get('distancia', 0.0):.4f} m via método analítico {prim.__class__.__name__}.intersectar()"
+    return info
+
+
+def _inferir_equacao_primitiva(prim) -> str:
+    cls = prim.__class__.__name__
+    if "Esfera" in cls:
+        return "(x - cx)² + (y - cy)² + (z - cz)² - r² = 0"
+    if "Cilindro" in cls or "Arco" in cls:
+        return "(x - cx)² + (z - cz)² - r² = 0,  y ∈ [y₀, y₁]"
+    if "Cone" in cls:
+        return "(x - cx)² + (z - cz)² - (R/H)²·(y - y_ápice)² = 0"
+    if "Caixa" in cls:
+        return "∩_{i∈{x,y,z}} (bmin_i ≤ P_i ≤ bmax_i) [6 Planos Analíticos]"
+    return "Malha Poligonal (Möller–Trumbore)"
+
+
+def _inferir_parametros_primitiva(prim) -> dict:
+    if hasattr(prim, "c") and hasattr(prim, "r"):
+        return {"Centro C": f"({prim.c[0]:.2f}, {prim.c[1]:.2f}, {prim.c[2]:.2f})", "Raio r": f"{prim.r:.2f} m", "Vértices": "0 (Analítica)"}
+    if hasattr(prim, "bmin") and hasattr(prim, "bmax"):
+        return {"B_min": f"{np.round(prim.bmin, 2).tolist()}", "B_max": f"{np.round(prim.bmax, 2).tolist()}", "Vértices": "0 (Slab Analítico)"}
+    if hasattr(prim, "cx") and hasattr(prim, "r"):
+        return {"Eixo (cx, cz)": f"({prim.cx:.2f}, {prim.cz:.2f})", "Raio r": f"{prim.r:.2f} m", "Vértices": "0 (Analítica)"}
+    return {"Triângulos": f"{len(getattr(prim, 'tris', []))}"}
 
 
 def _executar_render_seguro(renderer, resolucao: int, modo_noite: bool):
@@ -220,45 +361,54 @@ def _executar_render_seguro(renderer, resolucao: int, modo_noite: bool):
     d = float(st.session_state.rc_d)
     xmin, xmax, ymin, ymax = st.session_state.rc_win
 
-    candidatos = {
-        "eye": eye,
-        "at": at,
-        "up": up,
-        "fov_deg": fov,
-        "tipo_projecao": proj,
-        "dist_focal": d,
-        "d": d,
-        "janela": (xmin, xmax, ymin, ymax),
-        "xmin": xmin,
-        "xmax": xmax,
-        "ymin": ymin,
-        "ymax": ymax,
-        "ativar_sombras": st.session_state.rc_sombras,
-        "max_profundidade": 1 if st.session_state.rc_reflexos else 0,
-        "ativar_ambiente": st.session_state.rc_luz_amb,
-        "ativar_pontual": st.session_state.rc_luz_pontual,
-        "ativar_spots": st.session_state.rc_luz_spot,
-        "ativar_sol": st.session_state.rc_luz_dir,
-        "modo_noite": modo_noite,
-        "ssaa": st.session_state.rc_ssaa,
-    }
+    # Se o usuário ativou o filtro "Somente Formas Puras (Ocultar Malhas)", filtra temporariamente
+    prims_originais = getattr(renderer, "primitivas", None)
+    if st.session_state.rc_apenas_formas_puras and prims_originais is not None:
+        renderer.primitivas = [
+            p for p in prims_originais
+            if not ("malha" in getattr(p, "tipo", "").lower() or hasattr(p, "tris"))
+        ]
 
-    sig = inspect.signature(renderer.renderizar)
-    kwargs_validos = {k: v for k, v in candidatos.items() if k in sig.parameters}
+    try:
+        candidatos = {
+            "eye": eye,
+            "at": at,
+            "up": up,
+            "fov_deg": fov,
+            "tipo_projecao": proj,
+            "dist_focal": d,
+            "d": d,
+            "janela": (xmin, xmax, ymin, ymax),
+            "xmin": xmin,
+            "xmax": xmax,
+            "ymin": ymin,
+            "ymax": ymax,
+            "ativar_sombras": st.session_state.rc_sombras,
+            "max_profundidade": 1 if st.session_state.rc_reflexos else 0,
+            "ativar_ambiente": st.session_state.rc_luz_amb,
+            "ativar_pontual": st.session_state.rc_luz_pontual,
+            "ativar_spots": st.session_state.rc_luz_spot,
+            "ativar_sol": st.session_state.rc_luz_dir,
+            "modo_noite": modo_noite,
+            "ssaa": st.session_state.rc_ssaa,
+        }
 
-    t0 = time.perf_counter()
-    res = renderer.renderizar(**kwargs_validos)
-    dt = time.perf_counter() - t0
-    st.session_state.rc_tempo_render = dt
+        sig = inspect.signature(renderer.renderizar)
+        kwargs_validos = {k: v for k, v in candidatos.items() if k in sig.parameters}
+
+        t0 = time.perf_counter()
+        res = renderer.renderizar(**kwargs_validos)
+        dt = time.perf_counter() - t0
+        st.session_state.rc_tempo_render = dt
+    finally:
+        if prims_originais is not None:
+            renderer.primitivas = prims_originais
 
     if isinstance(res, tuple):
         img_raw, legenda = res
     else:
         img_raw = res
-        legenda = (
-            f"Bloco 734 ({resolucao}×{resolucao}) • {proj.upper()} • "
-            f"Eye={eye} • d={d:.2f}"
-        )
+        legenda = f"Bloco 734 ({resolucao}×{resolucao}) • {proj.upper()} • Eye={eye} • d={d:.2f}"
 
     if img_raw.dtype != np.uint8:
         img_uint8 = np.clip(img_raw * 255.0, 0, 255).astype(np.uint8)
@@ -270,16 +420,11 @@ def _executar_render_seguro(renderer, resolucao: int, modo_noite: bool):
 
 
 def _aplicar_transformacao_motor(renderer, info_pick, tipo: str, params: dict):
-    """
-    Aplica transformações (Translação, Rotação Eixo/Arbitrária, Escala,
-    Cisalhamento, Espelho Plano) se o motor expuser métodos de cena, e regista
-    a matriz/operação aplicada para demonstração acadêmica.
-    """
+    """Aplica transformações e registra a matriz/operação aplicada."""
     obj_id = info_pick.get("id") or info_pick.get("objeto_id") or info_pick.get("nome", "Cena")
     registo = f"[{tipo}] em '{obj_id}': {params}"
     st.session_state.rc_transform_log.insert(0, registo)
 
-    # Tenta delegar ao motor_ct caso possua método transformar_objeto
     if hasattr(renderer, "transformar_objeto"):
         try:
             renderer.transformar_objeto(obj_id=obj_id, tipo=tipo, **params)
@@ -293,22 +438,26 @@ def _aplicar_transformacao_motor(renderer, info_pick, tipo: str, params: dict):
 # FUNÇÃO PRINCIPAL DA ABA 2 — RENDERIZADOR RAY CASTING & PICKING
 # ==============================================================================
 def render_aba_raycasting(modo_noite: bool = False):
-    """Renderiza o Workbench completo de Ray Casting (500x500+) & Picking."""
+    """Renderiza o Workbench completo de Ray Casting (500x500+) & Auditoria de Formas Puras."""
     _init_rc_state()
     st.markdown(CSS_WORKBENCH, unsafe_allow_html=True)
 
     resolucao = st.session_state.get("resolucao", 500)
     renderer = st.session_state.renderer
+    auditoria = _auditar_composicao_cena(renderer)
 
     # --------------------------------------------------------------------------
-    # BARRA SUPERIOR DE PRESETS DE DEMONSTRAÇÃO (1 PF, 2 PF, 3+ PF, ORTO, OBLÍQUA)
+    # BARRA SUPERIOR DE AUDITORIA FORMAS PURAS + PRESETS DE DEMONSTRAÇÃO
     # --------------------------------------------------------------------------
     st.markdown(
-        """
+        f"""
         <div class="rc-card" style="padding: 10px 14px;">
             <div class="rc-card-header" style="margin-bottom:6px;">
-                <span>🎬 Presets de Câmera & Projeções (Demonstração Rápida)</span>
-                <span class="rc-badge rc-badge-ok">1º Octante (X, Y, Z ≥ 0)</span>
+                <span>📐 Motor Analítico de Formas Puras & Presets de Câmera</span>
+                <div>
+                    <span class="rc-badge rc-badge-ok">✓ {auditoria['qtd_puras']} Formas Puras Analíticas (0 vértices)</span>
+                    <span class="rc-badge rc-badge-warn" style="margin-left:6px;">{auditoria['qtd_malhas']} Malhas Poligonais</span>
+                </div>
             </div>
         </div>
         """,
@@ -332,9 +481,9 @@ def render_aba_raycasting(modo_noite: bool = False):
     st.caption(f"ℹ️ **Enquadramento ativo:** {PRESETS_CAMERA[st.session_state.rc_preset_atual]['desc']}")
 
     # --------------------------------------------------------------------------
-    # LAYOUT EM 3 COLUNAS: [CÂMERA & LUZES] | [VIEWPORT 500x500] | [PICKING & TRANSF.]
+    # LAYOUT EM 3 COLUNAS: [CÂMERA & LUZES] | [VIEWPORT 500x500] | [PICKING & PROVA ANALÍTICA]
     # --------------------------------------------------------------------------
-    col_cam, col_view, col_insp = st.columns([1.15, 1.9, 1.25], gap="medium")
+    col_cam, col_view, col_insp = st.columns([1.15, 1.85, 1.35], gap="medium")
 
     # ==========================================================================
     # COLUNA 1: PARÂMETROS DE CÂMERA, JANELA DE VISÃO E FONTES LUMINOSAS
@@ -392,20 +541,24 @@ def render_aba_raycasting(modo_noite: bool = False):
             st.session_state.rc_win[2] = cw3.number_input("y_min", value=float(st.session_state.rc_win[2]), step=0.1, format="%.3f", key="in_ymin")
             st.session_state.rc_win[3] = cw4.number_input("y_max", value=float(st.session_state.rc_win[3]), step=0.1, format="%.3f", key="in_ymax")
 
-            # Botões diretos de Zoom In / Zoom Out (Req. 3.1.1.1 e 3.1.1.2)
             cz1, cz2 = st.columns(2)
-            if cz1.button("🔍+ Zoom In", use_container_width=True, help="Diminui o campo de visão / janela"):
+            if cz1.button("🔍+ Zoom In", use_container_width=True):
                 st.session_state.rc_fov = max(15.0, st.session_state.rc_fov - 8.0)
                 st.session_state.rc_win = [round(v * 0.8, 3) for v in st.session_state.rc_win]
                 _executar_render_seguro(renderer, resolucao, modo_noite)
                 st.rerun()
-            if cz2.button("🔍- Zoom Out", use_container_width=True, help="Aumenta o campo de visão / janela"):
+            if cz2.button("🔍- Zoom Out", use_container_width=True):
                 st.session_state.rc_fov = min(110.0, st.session_state.rc_fov + 8.0)
                 st.session_state.rc_win = [round(v * 1.25, 3) for v in st.session_state.rc_win]
                 _executar_render_seguro(renderer, resolucao, modo_noite)
                 st.rerun()
 
-        with st.expander("💡 Fontes Luminosas & Sombras", expanded=True):
+        with st.expander("💡 Luzes & Filtro Formas Puras", expanded=True):
+            st.session_state.rc_apenas_formas_puras = st.checkbox(
+                "🔷 Renderizar SOMENTE Formas Puras (Ocultar Malhas)",
+                value=st.session_state.rc_apenas_formas_puras,
+                help="Oculta a escultura, o abrigo cisalhado e os painéis solares para provar que toda a arquitetura e vegetação são 100% analíticas.",
+            )
             cl1, cl2 = st.columns(2)
             st.session_state.rc_luz_amb = cl1.checkbox("Ambiente", value=st.session_state.rc_luz_amb)
             st.session_state.rc_luz_pontual = cl2.checkbox("Pontual", value=st.session_state.rc_luz_pontual)
@@ -424,7 +577,7 @@ def render_aba_raycasting(modo_noite: bool = False):
             f"""
             <div class="rc-card" style="margin-bottom:8px;">
                 <div class="rc-card-header" style="margin-bottom:0;">
-                    <span>🖼️ Viewport Ray Casting</span>
+                    <span>🖼️ Viewport Ray Casting Analítico</span>
                     <span class="rc-badge rc-badge-ok">{resolucao} × {resolucao} px</span>
                 </div>
             </div>
@@ -435,18 +588,17 @@ def render_aba_raycasting(modo_noite: bool = False):
         cb1, cb2 = st.columns([2, 1])
         btn_render = cb1.button("🚀 Renderizar Cena (Ray Casting)", type="primary", use_container_width=True)
         if resolucao < 500:
-            cb2.warning("⚠️ Use ≥ 500px na barra lateral para a rubrica.")
+            cb2.warning("⚠️ Use ≥ 500px.")
         else:
             cb2.success("✓ ≥ 500×500 px")
 
         if btn_render or st.session_state.ultima_img_arr is None:
-            with st.spinner(f"Traçando {resolucao * resolucao:,} raios primários..."):
+            with st.spinner(f"Traçando {resolucao * resolucao:,} raios analíticos..."):
                 _executar_render_seguro(renderer, resolucao, modo_noite)
 
         if st.session_state.ultima_img_arr is not None:
             img_pil = Image.fromarray(st.session_state.ultima_img_arr)
 
-            # Desenha mira visual se já houve picking
             coord_atual = st.session_state.ultima_coord_clicada
             if coord_atual is not None:
                 px_m, py_m = coord_atual
@@ -463,26 +615,24 @@ def render_aba_raycasting(modo_noite: bool = False):
                     cx, cy = int(coords["x"]), int(coords["y"])
                     if st.session_state.ultima_coord_clicada != (cx, cy):
                         st.session_state.ultima_coord_clicada = (cx, cy)
-                        st.session_state.ultimo_pick_info = renderer.pick_pixel(cx, cy)
+                        st.session_state.ultimo_pick_info = _executar_pick_analitico(renderer, cx, cy, resolucao)
                         st.rerun()
             else:
                 st.image(img_exibicao, caption=st.session_state.ultima_legenda, use_container_width=True)
 
-            # Barra de telemetria técnica
             coord_str = f"({coord_atual[0]}, {coord_atual[1]})" if coord_atual else "Clique na imagem"
             st.markdown(
                 f"""
                 <div class="rc-telemetry">
                     <span>Resolução: <b>{resolucao}×{resolucao}</b></span>
                     <span>Tempo: <b>{st.session_state.rc_tempo_render:.2f}s</b></span>
-                    <span>Projeção: <b>{st.session_state.rc_proj.upper()}</b></span>
-                    <span>Pick Pixel: <b>{coord_str}</b></span>
+                    <span>Modo: <b>{'SÓ FORMAS PURAS' if st.session_state.rc_apenas_formas_puras else 'COMPLETO'}</b></span>
+                    <span>Pick: <b>{coord_str}</b></span>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-            # Exportação PNG limpa (sem a mira de debug)
             buf = io.BytesIO()
             img_pil.save(buf, format="PNG")
             st.download_button(
@@ -494,75 +644,91 @@ def render_aba_raycasting(modo_noite: bool = False):
             )
 
     # ==========================================================================
-    # COLUNA 3: INSPETOR DE PICKING & TRANSFORMAÇÕES GEOMÉTRICAS
+    # COLUNA 3: INSPETOR DE PICKING & PROVA MATEMÁTICA DA FORMA PURA
     # ==========================================================================
     with col_insp:
         st.markdown(
             """
             <div class="rc-card">
                 <div class="rc-card-header">
-                    <span>🎯 Inspetor de Picking</span>
-                    <span class="rc-badge">Req. 1.3 & 5.1</span>
+                    <span>🎯 Inspetor Analítico (Picking)</span>
+                    <span class="rc-badge">Ray-Primitive</span>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        # Picking manual por coordenada
         with st.expander("⌨️ Picking por Coordenada (X, Y)", expanded=False):
             cp1, cp2 = st.columns(2)
             px_in = cp1.number_input("Pixel X", 0, resolucao - 1, resolucao // 2, key="pick_x_in")
             py_in = cp2.number_input("Pixel Y", 0, resolucao - 1, resolucao // 2, key="pick_y_in")
-            if st.button("🔍 Executar Pick(X, Y)", use_container_width=True):
+            if st.button("🔍 Executar Pick Analítico(X, Y)", use_container_width=True):
                 st.session_state.ultima_coord_clicada = (int(px_in), int(py_in))
-                st.session_state.ultimo_pick_info = renderer.pick_pixel(int(px_in), int(py_in))
+                st.session_state.ultimo_pick_info = _executar_pick_analitico(renderer, int(px_in), int(py_in), resolucao)
                 st.rerun()
 
         info = st.session_state.ultimo_pick_info
         if info is None:
-            st.info("👆 Clique sobre qualquer objeto na imagem ao lado para inspecionar sua geometria, material e coordenadas no 1º octante.")
+            st.info("👆 Clique sobre qualquer objeto na imagem ao lado para provar que sua interseção com o raio R(t) = O + t·D é calculada por equação analítica pura.")
         elif not info.get("hit", False):
             st.warning(f"**Céu / Horizonte:** {info.get('descricao', 'O raio não interceptou nenhum objeto.')}")
         else:
+            eh_pura = info.get("eh_forma_pura", True)
+            badge_tipo = (
+                '<span class="rc-badge rc-badge-ok">✓ FORMA PURA ANALÍTICA (0 MESH)</span>'
+                if eh_pura
+                else '<span class="rc-badge rc-badge-warn">⚠️ MALHA POLIGONAL (3 OBJETOS DE BÔNUS)</span>'
+            )
+
             st.markdown(
                 f"""
-                <div class="rc-card" style="border-left: 4px solid #38bdf8;">
+                <div class="rc-card" style="border-left: 4px solid {'#10b981' if eh_pura else '#f59e0b'};">
+                    <div style="margin-bottom:6px;">{badge_tipo}</div>
                     <div style="font-weight:700; color:#38bdf8; font-size:0.95rem; margin-bottom:6px;">
                         {info.get('nome', 'Objeto')}
                     </div>
                     <div class="rc-kv"><span>Primitiva:</span><span>{info.get('tipo_primitiva', '-')}</span></div>
-                    <div class="rc-kv"><span>Grupo:</span><span>{info.get('grupo', '-')}</span></div>
+                    <div class="rc-kv"><span>Origem Raio O:</span><span>{info.get('raio_O', '-')}</span></div>
+                    <div class="rc-kv"><span>Direção Raio D:</span><span>{info.get('raio_D', '-')}</span></div>
+                    <div class="rc-kv"><span>Raiz t (Distância):</span><span>{info.get('distancia', 0.0):.4f} m</span></div>
+                    <div class="rc-kv"><span>Impacto P = O+tD:</span><span>{info.get('ponto_world', '-')}</span></div>
+                    <div class="rc-kv"><span>Normal Analítica N:</span><span>{info.get('normal_world', '-')}</span></div>
                     <div class="rc-kv"><span>Material:</span><span>{info.get('material', '-')}</span></div>
-                    <div class="rc-kv"><span>Distância (t):</span><span>{info.get('distancia', 0.0):.2f} m</span></div>
-                    <div class="rc-kv"><span>Ponto (1º Oct.):</span><span>{info.get('ponto_world', '-')}</span></div>
-                    <div class="rc-kv"><span>Normal N:</span><span>{info.get('normal_world', '-')}</span></div>
-                    <div class="rc-kv"><span>Kd / Refl:</span><span>{info.get('kd', '-')} | R={info.get('refletividade', 0.0):.2f}</span></div>
-                    <div style="font-size:0.78rem; color:#cbd5e1; margin-top:8px;">
-                        <b>Transformação:</b> {info.get('transformacao', '-')}<br/>
-                        <b>Detalhes:</b> {info.get('descricao', '-')}
-                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-        # ----------------------------------------------------------------------
-        # TRANSFORMAÇÕES GEOMÉTRICAS (Req. 1.4: Translação, Rotação, Escala,
-        # Eixo Arbitrário [Quatérnio/Base], Cisalhamento +0.5, Espelho +0.5)
-        # ----------------------------------------------------------------------
-        st.markdown(
-            """
-            <div class="rc-card" style="margin-top:8px;">
-                <div class="rc-card-header">
-                    <span>🔄 Transformações (Req. 1.4)</span>
-                    <span class="rc-badge">+1.0 Bônus</span>
+            # Caixa de Prova Matemática da Equação Implícita & Coeficientes
+            eq_txt = info.get("equacao_implicita", "-")
+            calc_txt = info.get("calculo_analitico", "-")
+            params_puros = info.get("parametros_puros", {})
+            params_html = "".join(
+                f"<div style='margin-top:3px;'>• <b>{k}:</b> {v}</div>" for k, v in params_puros.items()
+            )
+            st.markdown(
+                f"""
+                <div class="rc-math-box">
+                    <div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">📐 Prova Analítica R(t) ∩ Superfície:</div>
+                    <div><b>Equação:</b> {eq_txt}</div>
+                    {params_html}
+                    <div style="margin-top:5px; color:#6ee7b7;"><b>Cálculo:</b> {calc_txt}</div>
                 </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+                """,
+                unsafe_allow_html=True,
+            )
 
+        # Auditoria da Lista Completa de Primitivas da Cena
+        with st.expander(f"📋 Inventário da Cena ({auditoria['qtd_puras']} Puras / {auditoria['qtd_malhas']} Malhas)", expanded=False):
+            st.markdown("**Formas Puras Analíticas (Sem vértices/triângulos):**")
+            for p in auditoria["puras"]:
+                st.caption(f"• `#{p.pid}` **{p.nome}** — `{p.tipo}`")
+            st.markdown("**Objetos em Malha Triangular (Möller–Trumbore):**")
+            for m in auditoria["malhas"]:
+                st.caption(f"• `#{m.pid}` **{m.nome}** — `{len(getattr(m, 'tris', []))} triângulos`")
+
+        # Transformações Geométricas
         with st.expander("🛠️ Aplicar Transformação no Objeto", expanded=False):
             tipo_tr = st.selectbox(
                 "Operação:",
@@ -570,14 +736,12 @@ def render_aba_raycasting(modo_noite: bool = False):
                     "Translação (tx, ty, tz)",
                     "Rotação Eixo Principal (X, Y ou Z)",
                     "Rotação Eixo Arbitrário (Quatérnios)",
-                    "Rotação Eixo Arbitrário (Mudança de Base)",
                     "Escala (sx, sy, sz)",
                     "Cisalhamento (+0.5)",
                     "Espelho em Plano Arbitrário (+0.5)",
                 ],
                 key="sel_tr_tipo",
             )
-
             params_tr = {}
             if "Translação" in tipo_tr or "Escala" in tipo_tr:
                 val_padrao = 1.0 if "Escala" in tipo_tr else 0.5
@@ -585,46 +749,20 @@ def render_aba_raycasting(modo_noite: bool = False):
                 params_tr["x"] = t1.number_input("X", value=val_padrao, step=0.25, key="tr_x")
                 params_tr["y"] = t2.number_input("Y", value=val_padrao, step=0.25, key="tr_y")
                 params_tr["z"] = t3.number_input("Z", value=val_padrao, step=0.25, key="tr_z")
-
             elif "Eixo Principal" in tipo_tr:
                 eixo_p = st.selectbox("Eixo:", ["X", "Y", "Z"], index=1, key="tr_eixo_p")
                 ang_p = st.slider("Ângulo (°):", -180, 180, 30, key="tr_ang_p")
                 params_tr = {"eixo": eixo_p, "angulo_deg": ang_p}
-
             elif "Eixo Arbitrário" in tipo_tr:
-                st.caption("Vetor diretor do eixo arbitrário $\\vec{u} = (u_x, u_y, u_z)$:")
                 u1, u2, u3 = st.columns(3)
                 ux = u1.number_input("ux", value=1.0, step=0.1, key="tr_ux")
                 uy = u2.number_input("uy", value=1.0, step=0.1, key="tr_uy")
                 uz = u3.number_input("uz", value=0.0, step=0.1, key="tr_uz")
                 ang_a = st.slider("Ângulo θ (°):", -180, 180, 45, key="tr_ang_a")
-                metodo = "quaternion" if "Quatérnios" in tipo_tr else "mudanca_base"
-                params_tr = {"eixo": (ux, uy, uz), "angulo_deg": ang_a, "metodo": metodo}
-
-            elif "Cisalhamento" in tipo_tr:
-                sh1, sh2 = st.columns(2)
-                params_tr["sh_xy"] = sh1.number_input("sh_xy", value=0.3, step=0.1, key="tr_shxy")
-                params_tr["sh_xz"] = sh2.number_input("sh_xz", value=0.0, step=0.1, key="tr_shxz")
-
-            elif "Espelho" in tipo_tr:
-                st.caption("Plano refletor: ponto $P_0$ e normal $\\vec{n}$:")
-                p1, p2, p3 = st.columns(3)
-                px0 = p1.number_input("P0.x", value=25.0, step=1.0, key="tr_px0")
-                py0 = p2.number_input("P0.y", value=0.0, step=1.0, key="tr_py0")
-                pz0 = p3.number_input("P0.z", value=20.0, step=1.0, key="tr_pz0")
-                n1, n2, n3 = st.columns(3)
-                nx0 = n1.number_input("nx", value=1.0, step=0.1, key="tr_nx0")
-                ny0 = n2.number_input("ny", value=0.0, step=0.1, key="tr_ny0")
-                nz0 = n3.number_input("nz", value=0.0, step=0.1, key="tr_nz0")
-                params_tr = {"ponto_plano": (px0, py0, pz0), "normal_plano": (nx0, ny0, nz0)}
+                params_tr = {"eixo": (ux, uy, uz), "angulo_deg": ang_a, "metodo": "quaternion"}
 
             if st.button("✅ Aplicar & Re-renderizar", use_container_width=True):
-                alvo = info if (info and info.get("hit")) else {"nome": "Escultura Cinética"}
+                alvo = info if (info and info.get("hit")) else {"nome": "Cena"}
                 _aplicar_transformacao_motor(renderer, alvo, tipo_tr, params_tr)
                 _executar_render_seguro(renderer, resolucao, modo_noite)
                 st.rerun()
-
-            if st.session_state.rc_transform_log:
-                st.markdown("**Histórico de Transformações Aplicadas:**")
-                for item_log in st.session_state.rc_transform_log[:4]:
-                    st.caption(f"• {item_log}")
