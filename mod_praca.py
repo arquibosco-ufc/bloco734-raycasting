@@ -16,7 +16,7 @@ def get_js_praca() -> str:
     }, 200);
 
     function initPracaAndRoutines(scene, player, pState) {
-        console.log("[MOD] Praça de Alimentação e Rotinas de NPCs carregados no Bloco 734.");
+        console.log("[MOD] Praça de Alimentação: Colunas escaláveis, Telhado sólido e Contexto RU ativos.");
 
         const FLOOR_Y = 0.2;
         // Posicionada na ala leste do Bloco 734 (área livre da calçada: X ∈ [59.5, 74.5], Z ∈ [29, 43])
@@ -57,7 +57,11 @@ def get_js_praca() -> str:
             if (pState && pState.pos) {
                 pState.pos.set(x, y, z);
             }
-            player.position.set(x, y, z);
+            if (player.position) {
+                player.position.set(x, y, z);
+            } else if (player.grp && player.grp.position) {
+                player.grp.position.set(x, y, z);
+            }
         }
 
         // ==========================================
@@ -67,7 +71,7 @@ def get_js_praca() -> str:
         pracaGroup.position.set(BASE_X, FLOOR_Y, BASE_Z);
         scene.add(pracaGroup);
 
-        // Piso elevado da praça (13m x 12m para caber confortavelmente até X=73.5)
+        // Piso elevado da praça (13m x 12m)
         const floor = new THREE.Mesh(
             new THREE.BoxGeometry(13.0, 0.14, 12.0),
             new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
@@ -76,22 +80,37 @@ def get_js_praca() -> str:
         floor.receiveShadow = true;
         pracaGroup.add(floor);
 
-        // Cobertura e 6 Colunas
+        // Cobertura (Y local = 4.2, espessura = 0.32 -> topo local = 4.36 -> topo mundo = 4.56)
+        const ROOF_W = 13.6;
+        const ROOF_D = 12.6;
+        const ROOF_TOP_Y = FLOOR_Y + 4.2 + 0.16; // 4.56m
         const roof = new THREE.Mesh(
-            new THREE.BoxGeometry(13.6, 0.32, 12.6),
+            new THREE.BoxGeometry(ROOF_W, 0.32, ROOF_D),
             new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
         );
         roof.position.y = 4.2;
         roof.castShadow = true;
+        roof.receiveShadow = true;
         pracaGroup.add(roof);
 
+        // 6 Colunas (registradas em window.CAMPUS.climbables para escalada)
+        window.CAMPUS.climbables = window.CAMPUS.climbables || [];
         const colGeo = new THREE.CylinderGeometry(0.16, 0.18, 4.1);
         const colMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.4 });
-        [[-6.0, -5.5], [0, -5.5], [6.0, -5.5], [-6.0, 5.5], [0, 5.5], [6.0, 5.5]].forEach(([cx, cz]) => {
+        const colOffsets = [[-6.0, -5.5], [0, -5.5], [6.0, -5.5], [-6.0, 5.5], [0, 5.5], [6.0, 5.5]];
+        colOffsets.forEach(([cx, cz]) => {
             const col = new THREE.Mesh(colGeo, colMat);
             col.position.set(cx, 2.05, cz);
             col.castShadow = true;
             pracaGroup.add(col);
+
+            window.CAMPUS.climbables.push({
+                x: BASE_X + cx,
+                z: BASE_Z + cz,
+                r: 0.35,
+                maxY: ROOF_TOP_Y + 0.15,
+                tipo: 'coluna_refeitorio'
+            });
         });
 
         // 3 Ventiladores Giratórios
@@ -137,39 +156,40 @@ def get_js_praca() -> str:
         );
         glassGuard.position.set(0, 1.38, -3.8);
         pracaGroup.add(glassGuard);
-       
-                // Estação de Devolução de Bandejas (Direita: X = 4.8, Z = -3.8)
-                const returnRack = new THREE.Mesh(
-                    new THREE.BoxGeometry(1.6, 1.35, 0.85),
-                    new THREE.MeshStandardMaterial({ color: 0x475569 })
-                );
-                returnRack.position.set(4.8, 0.75, -3.8);
-                returnRack.castShadow = true;
-                pracaGroup.add(returnRack);
+
+        // Estação de Devolução de Bandejas (Direita: X = 4.8, Z = -3.8)
+        const returnRack = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 1.35, 0.85),
+            new THREE.MeshStandardMaterial({ color: 0x475569 })
+        );
+        returnRack.position.set(4.8, 0.75, -3.8);
+        returnRack.castShadow = true;
+        pracaGroup.add(returnRack);
+
         // ==========================================
-// 2.B MÁQUINA DE CAFÉ DO RU (cópia do café do Lab)
-// ==========================================
-const coffeeMachine = new THREE.Mesh(
-    new THREE.BoxGeometry(0.66, 1.15, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
-);
-coffeeMachine.position.set(3.4, 0.75, -4.2);
-coffeeMachine.castShadow = true;
-pracaGroup.add(coffeeMachine);
+        // 2.B MÁQUINA DE CAFÉ DO RU
+        // ==========================================
+        const coffeeMachine = new THREE.Mesh(
+            new THREE.BoxGeometry(0.66, 1.15, 0.55),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+        );
+        coffeeMachine.position.set(3.4, 0.75, -4.2);
+        coffeeMachine.castShadow = true;
+        pracaGroup.add(coffeeMachine);
 
-const coffeeScreen = new THREE.Mesh(
-    new THREE.BoxGeometry(0.5, 0.24, 0.02),
-    new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
-);
-coffeeScreen.position.set(0, 0.28, 0.29);
-coffeeMachine.add(coffeeScreen);
+        const coffeeScreen = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 0.24, 0.02),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        coffeeScreen.position.set(0, 0.28, 0.29);
+        coffeeMachine.add(coffeeScreen);
 
-const coffeeSpout = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.04, 0.04, 0.18, 6),
-    new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9 })
-);
-coffeeSpout.position.set(0, -0.18, 0.30);
-coffeeMachine.add(coffeeSpout);
+        const coffeeSpout = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.04, 0.18, 6),
+            new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9 })
+        );
+        coffeeSpout.position.set(0, -0.18, 0.30);
+        coffeeMachine.add(coffeeSpout);
 
         // Mesas com Bancos (2 fileiras de 3 mesas)
         const tablePositions = [
@@ -186,8 +206,6 @@ coffeeMachine.add(coffeeSpout);
             tbl.receiveShadow = true;
             pracaGroup.add(tbl);
 
-            
-
             const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.75, 0.28), benchMat);
             leg.position.set(tx, 0.45, tz);
             pracaGroup.add(leg);
@@ -199,19 +217,46 @@ coffeeMachine.add(coffeeSpout);
                 pracaGroup.add(bench);
             });
         });
-                // ==========================================
-        // 2.C COLISÃO COM AS MESAS DO REFEITÓRIO
+
         // ==========================================
-        // Cada mesa + bancos ocupa um bloco AABB em X/Z.
-        // Tampo: X ±1.0, Z ±0.525  •  Bancos: X ±0.95, Z ±0.99
-        // Caixa efetiva de colisão: X ±1.1, Z ±1.1 (com folga)
+        // 2.C COLISÃO COM MESAS E TELHADO DO REFEITÓRIO
+        // ==========================================
         const MESA_MEIA_X = 1.1;
         const MESA_MEIA_Z = 1.1;
         const RAIO_JOGADOR = 0.34;
 
+        // Bounding box do telhado do refeitório
+        const ROOF_MIN_X = BASE_X - ROOF_W * 0.5;
+        const ROOF_MAX_X = BASE_X + ROOF_W * 0.5;
+        const ROOF_MIN_Z = BASE_Z - ROOF_D * 0.5;
+        const ROOF_MAX_Z = BASE_Z + ROOF_D * 0.5;
+        let onRefeitorioRoof = false;
+
+        function colidirTelhadoRefeitorio(pp) {
+            const dentroX = pp.x >= ROOF_MIN_X && pp.x <= ROOF_MAX_X;
+            const dentroZ = pp.z >= ROOF_MIN_Z && pp.z <= ROOF_MAX_Z;
+
+            if (dentroX && dentroZ) {
+                // Se o jogador estiver acima ou caindo sobre a laje do refeitório (margem de 0.75m)
+                if (pp.y >= ROOF_TOP_Y - 0.55 && pp.y <= ROOF_TOP_Y + 0.85) {
+                    if (!pState || !pState.vel || pState.vel.y <= 0.1) {
+                        pp.y = ROOF_TOP_Y;
+                        if (pState && pState.vel) pState.vel.y = 0;
+                        if (pState) pState.grounded = true;
+                        onRefeitorioRoof = true;
+                        return true;
+                    }
+                }
+            } else if (onRefeitorioRoof) {
+                onRefeitorioRoof = false;
+                if (pState) pState.grounded = false;
+            }
+            return false;
+        }
+
         function colidirMesasRefeitorio(pp) {
-            // Não colidir enquanto o jogador está sentado comendo
-            if (mealState.eatingTimer > 0) return false;
+            // Não colidir se estiver em cima do telhado ou sentado comendo
+            if (mealState.eatingTimer > 0 || pp.y > FLOOR_Y + 2.2) return false;
 
             let colidiu = false;
             for (const [tx, tz] of tablePositions) {
@@ -224,7 +269,6 @@ coffeeMachine.add(coffeeSpout);
                                 pp.z < cz + MESA_MEIA_Z + RAIO_JOGADOR;
                 if (!dentroX || !dentroZ) continue;
 
-                // Empurra pela face mais próxima (menor penetração)
                 const penEsq = (pp.x + RAIO_JOGADOR) - (cx - MESA_MEIA_X);
                 const penDir = (cx + MESA_MEIA_X) - (pp.x - RAIO_JOGADOR);
                 const penFrente = (pp.z + RAIO_JOGADOR) - (cz - MESA_MEIA_Z);
@@ -239,7 +283,7 @@ coffeeMachine.add(coffeeSpout);
                 colidiu = true;
             }
             return colidiu;
-        }        
+        }
 
         // Bandeja na mão do jogador
         const playerTray = new THREE.Group();
@@ -260,15 +304,60 @@ coffeeMachine.add(coffeeSpout);
         playerTray.add(trayBase, foodPlate, juiceCup);
         playerTray.position.set(0, 1.05, 0.45);
         playerTray.visible = false;
-        player.add(playerTray);
+        const playerRoot = player.grp || player;
+        playerRoot.add(playerTray);
 
         // ==========================================
-        // 3. FLUXO DE INTERAÇÃO (TECLA E)
+        // 3. FLUXO DE INTERAÇÃO (TECLA E + BOTÃO CONTEXTUAL)
         // ==========================================
         const mealState = {
             washedHands: false,
             trayStatus: 'none',
             eatingTimer: 0
+        };
+
+        function pegarComidaBuffet() {
+            if (mealState.trayStatus !== 'none') {
+                notify('⚠️ Você já está segurando uma bandeja!');
+                return;
+            }
+            mealState.trayStatus = 'full';
+            foodPlate.material.color.setHex(0xffffff);
+            juiceCup.visible = true;
+            playerTray.visible = true;
+            notify(mealState.washedHands
+                ? '🍛 Bandeja servida! Leve para uma mesa ou para o cão guarda!'
+                : '🍛 Bandeja servida! Procure uma mesa livre ou alimente o cão.');
+        }
+
+        function sentarMesaMaisProxima(pPos) {
+            if (mealState.trayStatus !== 'full') {
+                notify('🍽️ Pegue uma bandeja com comida no balcão primeiro!');
+                return;
+            }
+            let melhor = null;
+            let bestD = Infinity;
+            tablePositions.forEach(([tx, tz]) => {
+                const d = Math.hypot(pPos.x - (BASE_X + tx), pPos.z - (BASE_Z + tz));
+                if (d < bestD) { bestD = d; melhor = [tx, tz]; }
+            });
+            if (melhor && bestD < 2.3) {
+                mealState.eatingTimer = 2.6;
+                setPlayerPos(BASE_X + melhor[0], FLOOR_Y + 0.14, BASE_Z + melhor[1] + 0.82);
+                if (pState) pState.yaw = Math.PI;
+                notify('😋 Almoçando no Restaurante Universitário...');
+            }
+        }
+
+        // Expõe função para o módulo de biofilia/animais consumir a comida ao alimentar o cachorro
+        window.CAMPUS.consumirComidaParaCachorro = () => {
+            if (mealState.trayStatus === 'full') {
+                mealState.trayStatus = 'none';
+                playerTray.visible = false;
+                if (window.CAMPUS.contexto) window.CAMPUS.contexto.comComida = false;
+                return true;
+            }
+            return false;
         };
 
         const interactables = [
@@ -287,19 +376,7 @@ coffeeMachine.add(coffeeSpout);
                 worldPos: new THREE.Vector3(BASE_X, FLOOR_Y + 0.4, BASE_Z - 3.1),
                 radius: 2.6,
                 label: '[E] Servir bandeja no balcão do RU',
-                action: () => {
-                    if (mealState.trayStatus !== 'none') {
-                        notify('⚠️ Você já está segurando uma bandeja!');
-                        return;
-                    }
-                    mealState.trayStatus = 'full';
-                    foodPlate.material.color.setHex(0xffffff);
-                    juiceCup.visible = true;
-                    playerTray.visible = true;
-                    notify(mealState.washedHands
-                        ? '🍛 Bandeja servida! (Mãos limpas: +Energia Extra)'
-                        : '🍛 Bandeja servida! Procure uma mesa livre.');
-                }
+                action: pegarComidaBuffet
             },
             {
                 id: 'return',
@@ -324,35 +401,25 @@ coffeeMachine.add(coffeeSpout);
                 worldPos: new THREE.Vector3(BASE_X + tx, FLOOR_Y + 0.4, BASE_Z + tz),
                 radius: 1.9,
                 label: '[E] Sentar e almoçar na mesa',
-                action: () => {
-                    if (mealState.trayStatus !== 'full') {
-                        notify('🍽️ Pegue uma bandeja com comida no balcão primeiro!');
-                        return;
-                    }
-                    mealState.eatingTimer = 2.6;
-                    setPlayerPos(BASE_X + tx, FLOOR_Y + 0.14, BASE_Z + tz + 0.82);
-                    if (pState) pState.yaw = Math.PI;
-                    notify('😋 Almoçando no Restaurante Universitário...');
-                }
+                action: () => sentarMesaMaisProxima((pState && pState.pos) ? pState.pos : playerRoot.position)
             });
         });
 
-                // ✅ Café do RU (DEPOIS do array existir — sem TDZ)
-                interactables.push({
-                    id: 'coffee_ru',
-                    worldPos: new THREE.Vector3(BASE_X + 3.4, FLOOR_Y + 0.4, BASE_Z - 3.0),
-                    radius: 1.8,
-                    label: '[E] Pegar cafezinho do RU ☕',
-                    action: () => {
-                        if (window.CAMPUS && typeof window.CAMPUS.takeCoffee === 'function') {
-                            window.CAMPUS.takeCoffee();
-                            notify('☕ Café do RU! +Energia e +Biofilia');
-                        } else {
-                            window.dispatchEvent(new CustomEvent('campus:takeCoffee'));
-                            notify('☕ Café do RU! (função takeCoffee não exposta)');
-                        }
-                    }
-                });
+        interactables.push({
+            id: 'coffee_ru',
+            worldPos: new THREE.Vector3(BASE_X + 3.4, FLOOR_Y + 0.4, BASE_Z - 3.0),
+            radius: 1.8,
+            label: '[E] Pegar cafezinho do RU ☕',
+            action: () => {
+                if (window.CAMPUS && typeof window.CAMPUS.takeCoffee === 'function') {
+                    window.CAMPUS.takeCoffee();
+                    notify('☕ Café do RU! +Energia e +Biofilia');
+                } else {
+                    window.dispatchEvent(new CustomEvent('campus:takeCoffee'));
+                    notify('☕ Café do RU!');
+                }
+            }
+        });
 
         let activeInteractable = null;
         window.addEventListener('keydown', (e) => {
@@ -393,7 +460,6 @@ coffeeMachine.add(coffeeSpout);
         const campusNPCs = [];
         const colors = [0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6, 0xec4899, 0x06b6d4];
 
-        // A) Grupos caminhando pela praça frontal e corredor leste até o RU (sobre a calçada Y=0.2)
         const groupRoute = [
             new THREE.Vector3(16.0, FLOOR_Y, 16.0),
             new THREE.Vector3(36.0, FLOOR_Y, 15.5),
@@ -416,7 +482,6 @@ coffeeMachine.add(coffeeSpout);
             }
         }
 
-        // B) Estudantes Atrasados correndo pela calçada entre o RU e a entrada do Bloco 734
         const lateRoute = [
             new THREE.Vector3(62.0, FLOOR_Y, 44.0),
             new THREE.Vector3(60.5, FLOOR_Y, 16.5),
@@ -435,7 +500,6 @@ coffeeMachine.add(coffeeSpout);
             });
         }
 
-        // C) Estudantes Relaxando sob Árvores com Notebook
         const chillSpots = [
             { x: 9.8, z: 26.8 }, { x: 11.2, z: 26.2 }, { x: 61.8, z: 16.8 }
         ];
@@ -447,7 +511,7 @@ coffeeMachine.add(coffeeSpout);
         });
 
         // ==========================================
-        // 5. CARRO CHEGANDO PELA RUA (Z=4.2) E DESEMBARCANDO NA CALÇADA (Z=11.5)
+        // 5. CARRO CHEGANDO PELA RUA (Z=4.2) E DESEMBARCANDO
         // ==========================================
         const carGroup = new THREE.Group();
         const carChassis = new THREE.Mesh(
@@ -463,7 +527,6 @@ coffeeMachine.add(coffeeSpout);
         carCabin.position.set(0, 1.25, -0.2);
         carGroup.add(carChassis, carCabin);
 
-        // Orientado ao longo do eixo X da rua (LANE_WEST_Z = 4.2, longe do Bloco 734)
         carGroup.rotation.y = Math.PI / 2;
         carGroup.position.set(6.0, 0.1, 4.2);
         scene.add(carGroup);
@@ -500,7 +563,17 @@ coffeeMachine.add(coffeeSpout);
                 }
             }
 
-            const pPos = (pState && pState.pos) ? pState.pos : player.position;
+            const pPos = (pState && pState.pos) ? pState.pos : playerRoot.position;
+
+            // Colisão com o telhado sólido e mesas do refeitório
+            colidirTelhadoRefeitorio(pPos);
+            if (colidirMesasRefeitorio(pPos)) {
+                if (playerRoot.position !== pPos) {
+                    playerRoot.position.x = pPos.x;
+                    playerRoot.position.z = pPos.z;
+                }
+            }
+
             activeInteractable = null;
             let bestDist = Infinity;
             for (const item of interactables) {
@@ -510,14 +583,17 @@ coffeeMachine.add(coffeeSpout);
                     activeInteractable = item;
                 }
             }
-                        // ✅ Aplica colisão com as mesas do refeitório
-            if (colidirMesasRefeitorio(pPos)) {
-                // Sincroniza o mesh visual (caso app.py não sincronize automaticamente)
-                if (pState && pState.pos && pState.pos !== player.position) {
-                    player.position.x = pState.pos.x;
-                    player.position.z = pState.pos.z;
-                }
+
+            // Sincroniza estado com o botão contextual unificado (mod_hud_contextual.py)
+            if (window.CAMPUS && window.CAMPUS.contexto) {
+                const ctx = window.CAMPUS.contexto;
+                ctx.comComida = (mealState.trayStatus === 'full');
+                ctx.pertoRefeitorio = Boolean(activeInteractable && activeInteractable.id === 'buffet');
+                ctx.pertoBancoRefeitorio = Boolean(activeInteractable && activeInteractable.id.startsWith('table_'));
+                ctx.onPegarComida = pegarComidaBuffet;
+                ctx.onSentarBanco = () => sentarMesaMaisProxima(pPos);
             }
+
             if (activeInteractable && mealState.eatingTimer <= 0) {
                 promptEl.textContent = activeInteractable.label;
                 promptEl.style.display = 'block';
@@ -543,7 +619,7 @@ coffeeMachine.add(coffeeSpout);
                 }
             });
 
-            // Carro circula na pista Z=4.2, encosta em X=46 para desembarcar passageiro rumo à calçada e segue pela rua
+            // Carro circula na pista Z=4.2
             if (carState.phase === 'arriving') {
                 carGroup.position.x += 9.5 * dt;
                 if (carGroup.position.x >= carState.parkX) {
@@ -555,7 +631,7 @@ coffeeMachine.add(coffeeSpout);
                 }
             } else if (carState.phase === 'parked') {
                 carState.timer -= dt;
-                passengerNPC.position.z += 2.2 * dt; // Caminha da rua para a calçada (Z >= 11.5)
+                passengerNPC.position.z += 2.2 * dt;
                 passengerNPC.lookAt(passengerNPC.position.x, FLOOR_Y, passengerNPC.position.z + 1);
                 if (carState.timer <= 0) {
                     passengerNPC.visible = false;
